@@ -1,94 +1,126 @@
-# 成绩管理系统 · 架构包（Vue 3 + Express + MySQL）
+# 高校学生成绩管理系统（Vue 3 + Express + MySQL）
 
-一套**给 CodeBuddy 看的上下文包**，不是一个能跑的项目。
+教学管理用的学生成绩系统：教师维护班级 / 课程 / 成员并录入、确认、统计成绩；学生登录后只查看本人已公布的成绩。前后端分离，业务判定与数据一致性全部在后端，MySQL 是唯一事实来源。
 
-打开它、说一句「开始 M2」，CodeBuddy 会先给你一张开工单；你回「确认」，它才动手写这一个模块；写完给你交付单，你验收；你再说「继续」，它才进下一个。**它不会自己往下跑。**
+> 不使用任何 UI 组件库（Element / Ant 等），全部手写 CSS，视觉以 `reference/原型设计图/` 的 30 张原型图为准。
 
----
+## 功能一览
 
-## 三步开始
+**教师端**
 
-```text
-1. 复制一份     桌面\成绩管理系统-Vue架构 → 成绩管理系统-Vue架构-开发
-2. 打开          VS Code → 文件 → 打开文件夹 → 选 -开发 那一层
-3. 贴提示词      docs/00-从这里开始.md 第三节，整段复制进 CodeBuddy 对话框
-```
+- 我的课程：新建课程、按关键词查找、课程统计（未录入 / 已录入 / 已确认 / 平均分）
+- 班级与学生：班级增删改查（有成员引用时禁止删除）、学生建号 / 删号（账号与档案同事务）、按姓名 / 学号查找
+- 课程详情：按班级分组成员管理，支持从班级整班导入
+- 成绩录入：暂存（草稿）→ 最终确认两段式；确认后只读；多人同时编辑用乐观锁防覆盖
+- 课程统计：KPI 汇总、按班级分布比例条、不及格名单
 
-装环境、建库、启动的命令全在 `docs/03-启动步骤与命令.md`，可以直接粘。
+**学生端**
 
----
+- 我的成绩：只显示已确认且已公布的课程，未公布课程不返回任何分数
 
-## 八轮对话
+**通用**
 
-| 轮 | 你说 | 产出 |
-|---|---|---|
-| 1 | 首次提示词 → `确认，走路线一` | 地基：目录、依赖、建表、登录、外壳 |
-| 2 | `开始 M1` → `确认` | 我的课程 + 新建 + 统计 |
-| 3 | `开始 M2` → `确认` | 班级与学生（25 条验收，最大的一块） |
-| 4 | `开始 M3` → `确认` | 课程详情与成员 |
-| 5 | `开始 M4` → `确认` | 成绩录入与确认（最容易写错，别赶） |
-| 6 | `开始 M5` → `确认` | 学生·我的成绩 |
-| 7 | `开始 M6` → `确认` | 403 / 加载失败 / 全量回归 |
-| 8 | `跑全量自检并打包` | 自检报告 + 交付包 |
+- JWT 登录 + 角色路由守卫（teacher / student）
+- 统一响应信封 `{ ok, code, message, data }`，业务失败走非 2xx + 语义化错误码
+- 每个异步页面都有加载 / 空 / 失败可重试三种状态；403 与 404 独立页面
 
-每轮看两样东西就够了：**开工单第 5 节**（要你拍板的口径）和**交付单的 AC 表**（谁通过、谁没通过）。
+## 界面预览
 
----
+以下为实际运行截图（更多见 `scripts/snapshots/`；30 张设计原型图在 `reference/原型设计图/`）：
 
-## 目录
-
-```
-成绩管理系统-Vue架构/
-├── README.md                        ← 本页
-├── CODEBUDDY.md                     ← CodeBuddy 每次会话自动读（技术栈 / 约束 / 节奏）
-├── .codebuddy/rules/
-│   ├── 00-arch.md                   分层与数据流（常驻）
-│   ├── 10-backend.md                后端规则（改 server/** 时挂载）
-│   ├── 20-frontend.md               前端规则（改 web/src/** 时挂载）
-│   ├── 30-visual.md                 视觉规范：色值、间距、组件质感（常驻）
-│   ├── 40-workflow.md               完成定义与回报质量（常驻）
-│   └── 50-module-protocol.md        ★ 一次一个模块、开工单/交付单（常驻）
-├── docs/
-│   ├── 00-从这里开始.md             ★ 读这一页就够：首次提示词 + 对话地图
-│   ├── 01-启动说明.md               环境 → 地基 → 模块循环 → 收尾
-│   ├── 02-模块任务包.md             ★ 六张推进卡（端点/原型/验收点/易错点）
-│   ├── 03-启动步骤与命令.md         ★ 照抄式命令清单
-│   ├── 进度看板.md                  每轮由 CodeBuddy 更新
-│   ├── API契约.md                   前后端接口唯一依据
-│   ├── 用户故事与验收-AI规格.md     23 条故事 / 90 条验收（编号 S07-AC-03）
-│   ├── 页面划分表.md                模块 → 页面 → 原型文件
-│   └── tasks/M1—M6                每个模块的详细任务书
-└── reference/                      ★ 只读，谁都不许改
-    ├── 原型设计图/                  30 张 PNG，视觉与交互的唯一依据
-    ├── html版/                      上一版原生 HTML 实现，业务判定的证人
-    └── 地基参考代码/                已跑通的登录+外壳+建表+种子，可当起点
-```
-
----
-
-## 四个容易搞错的地方
-
-**① 这个文件夹里没有 `server/` 和 `web/`，是对的。**
-它们是 CodeBuddy 在阶段 A 建出来的。你要做的不是找项目，是让它把项目建起来。
-
-**② 先复制一份再开工。**
-这份是空白模板，一旦被写进代码，下次想重来就得手工删。留一份干净的。
-
-**③ `reference/` 只读。**
-原型图是视觉基准，html 版是业务基准。改了它们，后面就失去核对标准了。
-
-**④ 它一次只做一个模块，是刻意的。**
-90 条验收项互相咬合（唯一键、事务、乐观锁）。一次跑完如果数据契约理解偏了，返工量比逐个做更大。想改这个节奏，就改 `.codebuddy/rules/50-module-protocol.md`。
-
----
-
-## 配套资料
-
-| 要什么 | 去哪 |
+| 我的课程 | 班级与学生 |
 |---|---|
-| 业务口径 | `docs/用户故事与验收-AI规格.md`（第 3 节十条不变量最常查） |
-| 接口长什么样 | `docs/API契约.md` |
-| 这个模块要做什么 | `docs/02-模块任务包.md` 对应那张卡 |
-| 页面应该长什么样 | `reference/原型设计图/` 对应那张 PNG |
-| 这条规则以前怎么实现的 | `reference/html版/assets/js/store.js` |
-| 现在做到哪了 | `docs/进度看板.md` |
+| ![我的课程](scripts/snapshots/m1-我的课程.png) | ![班级与学生](scripts/snapshots/m2-班级与学生.png) |
+| **课程详情** | **成绩录入** |
+| ![课程详情](scripts/snapshots/m3-课程详情.png) | ![成绩录入](scripts/snapshots/m4-成绩录入.png) |
+| **课程统计** | **学生·我的成绩** |
+| ![课程统计](scripts/snapshots/m6-课程统计.png) | ![我的成绩](scripts/snapshots/m5-我的成绩.png) |
+
+## 技术栈
+
+| 层 | 技术 |
+|---|---|
+| 前端 | Vue 3.5（`<script setup>`）+ Vite 6 + Vue Router 4 + Pinia 2，手写 CSS |
+| 后端 | Node 20+ / Express 4 / mysql2 / JWT（jsonwebtoken）/ bcryptjs |
+| 数据库 | MySQL 8，库名 `grade_system` |
+
+## 快速开始
+
+环境要求：Node 20+、MySQL 8。
+
+```bash
+# 1. 后端：装依赖、配环境、建库灌种子（含 DROP TABLE，仅开发用）
+cd server
+npm install
+copy .env.example .env      # 按本机情况改 DB_PASSWORD / JWT_SECRET
+npm run db:init
+npm run dev                 # http://localhost:3000/api/health
+
+# 2. 前端（新开一个终端）
+cd web
+npm install
+npm run dev                 # http://localhost:5173，/api 已代理到 3000
+```
+
+演示账号（密码均为 `123456`）：
+
+| 角色 | 账号 | 说明 |
+|---|---|---|
+| 教师 | `zhangming` | 有带学生的课程与成绩数据 |
+| 教师 | `liwei` | 空数据，用于看空态 |
+| 学生 | `20250051` | 已加入课程，有成绩 |
+| 学生 | `20250075` | 未加入任何课程，用于看空态 |
+
+## 目录结构
+
+```
+├── web/                 前端（Vite + Vue 3）
+│   └── src/
+│       ├── api/         统一请求入口 + 按领域封装的端点方法
+│       ├── stores/      session（登录态）、pageTitle
+│       ├── router/      路由 + 角色守卫
+│       ├── layouts/     AppShell（侧边栏 + 顶栏）
+│       ├── components/  AppModal、ErrorRetry 等通用件
+│       └── views/       一个路由一个页面
+├── server/              后端（Express 4）
+│   ├── src/routes/      一个业务模块一个路由文件（参数化 SQL）
+│   ├── src/middleware/  requireAuth / requireRole / signToken
+│   ├── src/utils/       ApiError / sendOk / 错误中间件
+│   ├── sql/             建表脚本
+│   └── scripts/init-db.js  建表 + 种子数据
+├── scripts/             冒烟自检脚本（smoke-api / smoke-shell / snap-pages）
+├── docs/                业务规格、API 契约、模块任务书、进度看板
+└── reference/           只读参照：30 张原型图 + 上一版 HTML 实现
+```
+
+## 关键设计约束
+
+- 前端不发裸 `fetch`，一律走 `web/src/api/http.js`（统一加 token、解析信封、抛 `ApiError`）
+- 后端不手工拼 SQL，一律参数化；跨表写入走 `db.js` 的 `withTx` 事务
+- 数据库 `snake_case` → 接口 `camelCase`，转换集中在路由层
+- `score === null` 才是未录入，`0` 是有效分
+- 学生转班不改 `enrollments.joined_class_id`（快照，写入后永不更新）
+- 成绩确认后接口层拒绝写入；未确认课程的学生端响应不带 `score` 字段
+- 删除班级 / 课程 / 成员前查引用，有引用返回 `IN_USE`
+- 批量录入有一条非法，整批不写
+
+## 自检
+
+```bash
+# 健康检查 / 登录 / 带 token 访问
+curl -s http://localhost:3000/api/health
+curl -s -X POST http://localhost:3000/api/auth/login -H "Content-Type: application/json" -d '{"username":"zhangming","password":"123456"}'
+curl -s http://localhost:3000/api/courses -H "Authorization: Bearer <token>"
+
+# 前端产线构建（须零报错）
+cd web && npm run build
+```
+
+## 文档
+
+| 文档 | 内容 |
+|---|---|
+| `docs/用户故事与验收-AI规格.md` | 业务唯一规格：23 条用户故事、90 条验收项 |
+| `docs/API契约.md` | 前后端接口约定与错误码 |
+| `docs/02-模块任务包.md` | 六个模块的端点 / 原型 / 验收点对照卡 |
+| `docs/进度看板.md` | 开发进度 |
