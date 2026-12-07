@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>成绩录入 · 学生成绩管理系统</title>
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<div id="app"></div>
+
+<script src="assets/js/store.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/shell.js"></script>
+<script>
+(function () {
+  const user = Auth.requireRole('teacher');
+  if (!user) return;
+
+  const main = Shell.mount(user, 'scores', '成绩录入与确认',
+    '按「课程 + 班级」录入 · 非法分数整单拒绝 · 确认后整组只读');
+
+  const q = new URLSearchParams(location.search);
+  let curCourse = q.get('id') || (DB.coursesOf(user.uid)[0] || {}).id || null;
+  let curClass = q.get('class') || null;
+
+  /* 页面打开时拿到的版本号，用来判断是否被别人改过 */
+  let pageKey = null;
+  let pageVersion = 0;
+
+  function sheet() {
+    const sh = DB.ensureScoresheet(curCourse, curClass);
+    const key = curCourse + '|' + curClass;
+    if (pageKey !== key) { pageKey = key; pageVersion = sh.version; }
+    return sh;
+  }
+
+  /* ---------- 解析：空 = 未录入，0 是有效成绩 ---------- */
+  function parseScore(raw) {
+    const t = String(raw).trim();
+    if (t === '') return { ok: true, value: null };
+    if (!/^\d{1,3}(\.\d)?$/.test(t)) {
+      return { ok: false, msg: '只能填 0—100 的数字，最多一位小数' };
+    }
+    const v = Number(t);
+    if (v < 0 || v > 100) return { ok: false, msg: '分数必须在 0—100 之间' };
+    return { ok: true, value: v };
+  }
+
+  function stateOf(v) {
+    if (v === null) return { cls: 'gray', txt: '未录入' };
+    if (v === 0) return { cls: 'blue', txt: '合法 0 分' };
+    if (v < 60) return { cls: 'err', txt: '不及格' };
+    return { cls: 'ok', txt: '正常' };
+  }
+
+  /* ---------- 渲染 ---------- */
+  function render() {
+    const courses = DB.coursesOf(user.uid);
+
+    if (!courses.length) {
+      main.innerHTML = '<div class="card"><div class="state"><h3>还没有课程</h3>' +
+        '<p>先创建课程并加入成员，才能录入成绩。</p>' +
+        '<a class="btn primary" href="courses.html">去新建课程</a></div></div>';
+      return;
+    }
+    if (!DB.courseById(curCourse)) curCourse = courses[0].id;
+
+    const groups = DB.memberGroups(curCourse);
+    if (!curClass || !groups.some(g => g.classId === curClass)) {
+      curClass = groups.length ? groups[0].classId : null;
+    }
+
+    const cOpts = courses.map(c =>
+      '<option value="' + c.id + '"' + (c.id === curCourse ? ' selected' : '') + '>' +
+      UI.esc(c.code + ' ' + c.name) + '</option>').join('');
+    const gOpts = groups.length ? groups.map(g =>
+      '<option value="' + g.classId + '"' + (g.classId === curClass ? ' selected' : '') + '>' +
+      UI.esc(g.className) + '（' + g.list.length + ' 人）</option>').join('')
+      : '<option>暂无分组</option>';
+
+    let h = '<div class="card card-pad mb16"><div class="rowc" style="gap:14px;flex-wrap:wrap">' +
+      '<div class="rowc"><span class="muted">课程</span>' +
+        '<select class="select" id="selCourse" style="width:230px">' + cOpts + '</select></div>' +
+      '<div class="rowc"><span class="muted">班级分组</span>' +
+        '<select class="select" id="selClass" style="width:190px">' + gOpts + '</select></div>' +
+      '<div style="margin-left:auto"><a class="btn ghost" href="course-detail.html?id=' +
+        curCourse + '">课程详情</a></div>' +
+      '</div></div>';
+
+    if (!curClass) {
+      h += '<div class="card"><div class="state"><h3>该课程还没有成员</h3>' +
+        '<p>先到课程详情里按班批量加入成员。</p>' +
+        '<a class="btn primary" href="course-detail.html?id=' + curCourse + '">去加入成员</a>' +
+        '</div></div>';
+      main.innerHTML = h; bindTop(); return;
+    }
+
+    const sh = sheet();
+    const readonly = sh.status === 'confirmed';
+    const rows = sh.rows.map(r => {
+      const stu = DB.load().students.find(s => s.id === r.studentId);
+      return { ...r, sno: stu ? stu.sno : '—', name: stu ? stu.name : '（已删除）' };
+    });
+
+    const recorded = rows.filter(r => r.score !== null).length;
+    const missing = rows.filter(r => r.score === null).length;
+
+    if (readonly) {
+      h += '<div class="banner ok mb16"><span>✓</span><div class="bd">' +
+        '<b>已最终确认 · 只读</b>　确认时间 ' + UI.esc(sh.confirmedAt || '') +
+        '　本组成绩已公布，不能再修改；同一课程的其他班级不受影响。</div></div>';
+    } else if (missing) {
+      h += '<div class="banner warn mb16"><span>!</span><div class="bd">' +
+        '本组共 <b>' + rows.length + '</b> 人，已录 <b>' + recorded +
+        '</b> 人，仍有 <b>' + missing + '</b> 人未录入。全部录完才能最终确认公布。</div></div>';
+    } else {
+      h += '<div class="banner info mb16"><span>i</span><div class="bd">' +
+        '全员已录入，可以点「最终确认并公布」。确认后本组转为只读。</div></div>';
+    }
+
+    h += '<div class="card" style="overflow:hidden">' +
+      '<table class="tbl"><thead><tr>' +
+      '<th style="width:150px">学号</th><th style="width:140px">姓名</th>' +
+      '<th style="width:180px">分数（0—100，最多一位小数）</th>' +
+      '<th style="width:140px">状态</th><th>说明</th></tr></thead><tbody>';
+
+    rows.forEach((r, i) => {
+      const st = stateOf(r.score);
+      const note = r.score === null ? '空 ≠ 0 分；清空后回到未录入'
+        : (r.score === 0 ? '0 分是有效成绩'
+        : (r.score < 60 ? '低于 60 计不及格' : ''));
+      h += '<tr><td class="num">' + UI.esc(r.sno) + '</td>' +
+        '<td><b>' + UI.esc(r.name) + '</b></td>' +
+        '<td>' + (readonly
+          ? '<span class="score-val">' + (r.score === null ? '—' : r.score) + '</span>'
+          : '<input class="score-in" data-i="' + i + '" data-sid="' + r.studentId + '" ' +
+            'value="' + (r.score === null ? '' : r.score) + '" placeholder="—">') + '</td>' +
+        '<td><span class="badge ' + st.cls + '" data-badge="' + i + '">' + st.txt + '</span></td>' +
+        '<td class="muted" style="font-size:12px">' + note + '</td></tr>';
+    });
+
+    h += '</tbody></table>';
+
+    if (!readonly) {
+      h += '<div class="between" style="padding:16px 20px;border-top:1px solid var(--line)">' +
+        '<div class="muted" style="font-size:12px;line-height:1.9">' +
+          '「清空」与「填 0」是两种不同状态：清空回到未录入，0 分是有效成绩。<br>' +
+          '<button class="btn-text" id="btnSim" style="padding:0">' +
+          '演示：模拟另一窗口抢先保存</button></div>' +
+        '<div class="rowc">' +
+          '<button class="btn ghost" id="btnSave">暂存</button>' +
+          '<button class="btn primary" id="btnConfirm">最终确认并公布</button>' +
+        '</div></div>';
+    }
+    h += '</div>';
+
+    main.innerHTML = h;
+    bindTop();
+    if (!readonly) bindTable();
+  }
+
+  function bindTop() {
+    const sc = document.getElementById('selCourse');
+    const sk = document.getElementById('selClass');
+    if (sc) sc.onchange = () =>
+      location.href = 'scores.html?id=' + encodeURIComponent(sc.value);
+    if (sk && sk.value && sk.value !== '暂无分组') {
+      sk.onchange = () =>
+        location.href = 'scores.html?id=' + encodeURIComponent(curCourse) +
+          '&class=' + encodeURIComponent(sk.value);
+    }
+  }
+
+  function readInputs() {
+    return [...main.querySelectorAll('.score-in')].map(inp => ({
+      el: inp, sid: inp.dataset.sid,
+      raw: inp.value, parsed: parseScore(inp.value)
+    }));
+  }
+
+  function markInputs(items) {
+    items.forEach(it =>
+      it.el.classList.toggle('bad', !it.parsed.ok));
+  }
+
+  function nameOf(inp) {
+    const tr = inp.closest('tr');
+    return UI.esc(tr.children[0].textContent) + ' ' + UI.esc(tr.children[1].textContent);
+  }
+
+  function bindTable() {
+    main.querySelectorAll('.score-in').forEach(inp => {
+      inp.addEventListener('input', () => {
+        const badge = main.querySelector('[data-badge="' + inp.dataset.i + '"]');
+        const p = parseScore(inp.value);
+        if (!p.ok) {
+          inp.classList.add('bad');
+          badge.className = 'badge err';
+          badge.textContent = '格式不合法';
+          return;
+        }
+        inp.classList.remove('bad');
+        const st = stateOf(p.value);
+        badge.className = 'badge ' + st.cls;
+        badge.textContent = st.txt;
+      });
+    });
+
+    document.getElementById('btnSave').onclick = doSave;
+    document.getElementById('btnConfirm').onclick = doConfirm;
+    document.getElementById('btnSim').onclick = simulateOther;
+  }
+
+  /* ---------- 暂存：整张覆盖 ---------- */
+  function doSave() {
+    const sh = sheet();
+    const items = readInputs();
+    markInputs(items);
+
+    const bads = items.filter(it => !it.parsed.ok);
+    if (bads.length) {
+      UI.alertBox('暂存被拒绝：本次没有任何改动被保存',
+        '存在不合法的分数，整张成绩单被拒绝，不做半存。',
+        '<div class="banner err"><span>✕</span><div class="bd">' +
+        '共 <b>' + bads.length + '</b> 处需要修正：<br>' +
+        bads.map(it => '· ' + nameOf(it.el) + '：' + UI.esc(it.parsed.msg)).join('<br>') +
+        '</div></div>');
+      return;
+    }
+
+    if (pageVersion !== sh.version) { conflict(sh); return; }
+
+    sh.rows = items.map(it => ({ studentId: it.sid, score: it.parsed.value }));
+    sh.version += 1;
+    pageVersion = sh.version;
+    DB.save();
+    UI.toast('已暂存 · 版本 v' + sh.version);
+    render();
+  }
+
+  /* ---------- 最终确认 ---------- */
+  function doConfirm() {
+    const items = readInputs();
+    markInputs(items);
+
+    const bads = items.filter(it => !it.parsed.ok);
+    if (bads.length) {
+      UI.alertBox('本次确认未通过', '存在不合法的分数，整单拒绝。',
+        '<div class="banner err"><span>✕</span><div class="bd">' +
+        bads.map(it => '· ' + nameOf(it.el) + '：' + UI.esc(it.parsed.msg)).join('<br>') +
+        '</div></div>');
+      return;
+    }
+
+    const missing = items.filter(it => it.parsed.value === null);
+    if (missing.length) {
+      // BR09：不齐就整组拒绝，指名到人，已录分数不丢
+      UI.alertBox(
+        '本次确认未通过：该组仍有 ' + missing.length + ' 名学生未录入成绩',
+        '整组维持未公布状态，已录入的分数不会丢。',
+        '<div class="banner err"><span>✕</span><div class="bd">校验未通过的学生（共 ' +
+        missing.length + ' 名）</div></div>' +
+        '<div class="banner warn" style="margin-top:10px"><div class="bd">' +
+        missing.map(it => '· ' + nameOf(it.el) + ' · 成绩未录入').join('<br>') +
+        '</div></div><p class="muted" style="margin-top:12px">' +
+        '请返回补录后再确认；确认成功后本组永久只读。</p>');
+      return;
+    }
+
+    const sh = sheet();
+    if (pageVersion !== sh.version) { conflict(sh); return; }
+
+    const groupName = (DB.classById(curClass) || {}).name || '';
+
+    UI.modal({
+      title: '最终确认并公布',
+      desc: '确认后「' + UI.esc(groupName) + '」这一组的成绩将公布给学生，并永久转为只读。',
+      confirmText: '确认并公布',
+      body: '<div class="banner warn"><span>!</span><div class="bd">' +
+        '共 <b>' + items.length + '</b> 人，全部有合法成绩。确认后不能再修改，' +
+        '同一课程的其他班级不受影响（BR10）。</div></div>',
+      onConfirm: () => {
+        const cur = sheet();
+        if (pageVersion !== cur.version) { conflict(cur); return false; }
+
+        cur.rows = items.map(it => ({ studentId: it.sid, score: it.parsed.value }));
+        cur.status = 'confirmed';
+        cur.version += 1;
+        cur.confirmedAt = new Date().toLocaleString('zh-CN', { hour12: false });
+        pageVersion = cur.version;
+        DB.save();
+        UI.toast('已最终确认，本组转为只读');
+        render();
+        return true;
+      }
+    });
+  }
+
+  /* ---------- 冲突：不覆盖、不合并 ---------- */
+  function conflict(sh) {
+    UI.modal({
+      title: '保存失败：数据已被其他人修改',
+      desc: '你手上的版本不是最新的，本次改动没有覆盖任何已有成绩。',
+      hideCancel: true, confirmText: '重新加载',
+      body: '<div class="banner err"><span>✕</span><div class="bd">' +
+        '页面版本 <b>v' + pageVersion + '</b>，当前版本 <b>v' + sh.version + '</b>。<br>' +
+        '为免覆盖他人成绩，系统不做自动合并。请重新加载，核对后再录。</div></div>',
+      onConfirm: () => { location.reload(); }
+    });
+  }
+
+  /* ---------- 演示：模拟另一窗口已保存 ---------- */
+  function simulateOther() {
+    const sh = sheet();
+    const row = sh.rows.find(r => r.studentId === 'stu_20250042');
+    if (row) row.score = row.score === 91 ? 88.5 : 91;
+    sh.version += 1;
+    DB.save();                       // pageVersion 不变 → 下次提交触发冲突
+    UI.toast('另一窗口已保存，当前版本升到 v' + sh.version, 'err');
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

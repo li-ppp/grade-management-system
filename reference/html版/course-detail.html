@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>课程详情与成员 · 学生成绩管理系统</title>
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<div id="app"></div>
+
+<script src="assets/js/store.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/shell.js"></script>
+<script>
+(function () {
+  const user = Auth.requireRole('teacher');
+  if (!user) return;
+
+  const main = Shell.mount(user, 'courses', '课程详情与成员',
+    '成员按「加入课程时所在的班级」分组，之后转班也不改变分组');
+
+  const cid = new URLSearchParams(location.search).get('id');
+  const course = DB.courseById(cid);
+
+  if (!course) {
+    main.innerHTML = '<div class="card"><div class="state"><h3>课程不存在</h3>' +
+      '<p>可能已被删除，或链接不完整。</p>' +
+      '<a class="btn ghost" href="courses.html">返回我的课程</a></div></div>';
+    return;
+  }
+
+  function scoreLabel(courseId, classId, studentId) {
+    const sh = DB.scoresheet(courseId, classId);
+    if (!sh) return '<span class="badge gray">未录入</span>';
+    const row = sh.rows.find(r => r.studentId === studentId);
+    if (!row || row.score === null) return '<span class="badge gray">未录入</span>';
+    if (sh.status === 'confirmed') {
+      return '<span class="badge ok">已确认 ' + row.score + '</span>';
+    }
+    return '<span class="badge warn">草稿 ' + row.score + '</span>';
+  }
+
+  function render() {
+    const groups = DB.memberGroups(course.id);
+    const total = groups.reduce((n, g) => n + g.list.length, 0);
+
+    let h = '';
+
+    /* 头部 */
+    h += '<div class="card card-pad mb16"><div class="between">' +
+      '<div><div style="font-size:11.5px;font-weight:700;color:var(--primary);letter-spacing:1px">' +
+        UI.esc(course.code) + '</div>' +
+        '<h2 style="font-size:20px;margin:4px 0 6px">' + UI.esc(course.name) + '</h2>' +
+        '<div class="muted">' + total + ' 名成员 · ' + groups.length + ' 个班级分组 · 创建于 ' +
+        UI.esc(course.createdAt || '') + '</div></div>' +
+      '<div class="rowc">' +
+        '<a class="btn ghost" href="courses.html">返回</a>' +
+        '<button class="btn ghost" id="btnSingle">单独加入</button>' +
+        '<button class="btn primary" id="btnBatch">按班批量加入</button>' +
+      '</div></div></div>';
+
+    /* 分组 */
+    if (!groups.length) {
+      h += '<div class="card"><div class="state">' +
+        '<h3>课程还没有成员</h3><p>可以按班级批量加入，或单独加入某一名学生。</p>' +
+        '<div class="rowc" style="justify-content:center">' +
+        '<button class="btn ghost" id="btnSingle2">单独加入</button>' +
+        '<button class="btn primary" id="btnBatch2">按班批量加入</button></div></div></div>';
+    } else {
+      groups.forEach(g => {
+        const sh = DB.scoresheet(course.id, g.classId);
+        const confirmed = sh && sh.status === 'confirmed';
+        h += '<div class="grp"><div class="grp-hd">' +
+          '<div><b>' + UI.esc(g.className) + '</b>' +
+            '<span style="margin-left:8px">' + g.list.length + ' 人</span>' +
+            (confirmed ? '<span class="badge ok" style="margin-left:8px">已确认 · 只读</span>' : '') +
+          '</div>' +
+          '<a class="btn-text" href="scores.html?id=' + course.id + '&class=' + g.classId +
+            '">进入成绩录入 →</a></div>' +
+          '<table class="tbl"><thead><tr><th style="width:140px">学号</th><th>姓名</th>' +
+          '<th style="width:150px">成绩状态</th><th style="width:90px">操作</th></tr></thead><tbody>';
+        g.list.forEach(s => {
+          h += '<tr><td class="num">' + UI.esc(s.sno) + '</td>' +
+            '<td><b>' + UI.esc(s.name) + '</b></td>' +
+            '<td>' + scoreLabel(course.id, g.classId, s.studentId) + '</td>' +
+            '<td><button class="btn-text danger" data-rm="' + s.studentId +
+            '" data-cls="' + g.classId + '">移出</button></td></tr>';
+        });
+        h += '</tbody></table></div>';
+      });
+    }
+
+    main.innerHTML = h;
+
+    const bind = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
+    bind('btnBatch', batchJoin); bind('btnBatch2', batchJoin);
+    bind('btnSingle', singleJoin); bind('btnSingle2', singleJoin);
+
+    main.querySelectorAll('[data-rm]').forEach(b => {
+      b.onclick = () => removeMember(b.dataset.rm, b.dataset.cls);
+    });
+  }
+
+  /* ---------- 按班批量加入 ---------- */
+  function batchJoin() {
+    const joined = new Set(DB.enrollmentsOf(course.id).map(e => e.joinedClassId));
+    const cands = DB.classes().filter(c => !joined.has(c.id));
+
+    if (!cands.length) {
+      UI.alertBox('没有可加入的班级',
+        '所有班级都已在本课程中。',
+        '<div class="banner info"><span>i</span><div class="bd">' +
+        '批量加入以「班级」为单位，每个班只会建立一次分组。</div></div>');
+      return;
+    }
+
+    const opts = cands.map(c => {
+      const n = DB.studentsOfClass(c.id).length;
+      return '<option value="' + c.id + '">' + UI.esc(c.name) + '（' + n + ' 人）</option>';
+    }).join('');
+
+    UI.modal({
+      title: '按班批量加入课程成员',
+      desc: '整班加入；已在课程中的学生会被跳过，不会重复加入。',
+      body:
+        '<div class="field"><label>选择班级</label>' +
+          '<select class="select" id="bClass">' + opts + '</select></div>' +
+        '<div class="banner info" style="font-size:12.5px"><span>i</span><div class="bd">' +
+          '加入时的班级会成为该生的固定分组，之后转班也不改变（BR03）。</div></div>' +
+        '<div class="err-line" id="bErr"></div>',
+      confirmText: '加入',
+      onConfirm: (wrap) => {
+        const cls = wrap.querySelector('#bClass').value;
+        const d = DB.load();
+        const before = d.enrollments.filter(e => e.courseId === course.id).length;
+        let added = 0, skipped = 0;
+
+        DB.studentsOfClass(cls).forEach(s => {
+          const dup = d.enrollments.some(e =>
+            e.courseId === course.id && e.studentId === s.id);
+          if (dup) { skipped++; return; }
+          d.enrollments.push({
+            id: 'en_' + course.id + '_' + s.sno,
+            courseId: course.id, studentId: s.id, joinedClassId: cls,
+            joinedAt: new Date().toISOString().slice(0, 10)
+          });
+          added++;
+        });
+        DB.save();
+        DB.ensureScoresheet(course.id, cls);
+        render();
+
+        const cn = (DB.classById(cls) || {}).name || '';
+        UI.alertBox('批量加入完成',
+          cn + '：新增 ' + added + ' 人，跳过 ' + skipped + ' 人。',
+          '<div class="banner ok"><span>✓</span><div class="bd">' +
+          '<b>' + added + '</b> 名成员已加入并出现在「' + UI.esc(cn) + '」分组，' +
+          '成绩状态为未录入；<b>' + skipped + '</b> 人因已在课程中被跳过。</div></div>');
+
+        // 提示原始结果（不回滚，全部成功）
+        console.log('batch join', { course: course.id, class: cls, before, added, skipped });
+        return true;
+      }
+    });
+  }
+
+  /* ---------- 单独加入 ---------- */
+  function singleJoin() {
+    UI.modal({
+      title: '单独加入一名学生',
+      desc: '用于个别人工补录；加入后立即出现在其班级分组中。',
+      body:
+        '<div class="field"><label>学号 <i>*</i></label>' +
+          '<input class="input" id="oSno" placeholder="如 20250061" maxlength="12"></div>' +
+        '<div class="err-line" id="oErr"></div>',
+      confirmText: '加入课程',
+      onConfirm: (wrap) => {
+        const sno = wrap.querySelector('#oSno').value.trim();
+        const err = wrap.querySelector('#oErr');
+        err.textContent = '';
+        if (!sno) { err.textContent = '学号不能为空'; return false; }
+
+        const s = DB.studentBySno(sno);
+        if (!s) { err.textContent = '找不到学号 ' + sno + ' 的学生'; return false; }
+        if (DB.isEnrolled(course.id, s.id)) {
+          err.textContent = s.sno + ' ' + s.name + ' 已在本人课程中，未增加成员';
+          return false;
+        }
+
+        const d = DB.load();
+        d.enrollments.push({
+          id: 'en_' + course.id + '_' + s.sno,
+          courseId: course.id, studentId: s.id, joinedClassId: s.classId,
+          joinedAt: new Date().toISOString().slice(0, 10)
+        });
+        DB.save();
+        DB.ensureScoresheet(course.id, s.classId);
+        render();
+
+        const cn = (DB.classById(s.classId) || {}).name || '';
+        UI.alertBox('加入成功',
+          s.sno + ' ' + s.name + ' 已加入「' + cn + '」分组',
+          '<div class="banner ok"><span>✓</span><div class="bd">' +
+          '成绩状态为<b>未录入</b>，现在可以进入成绩录入为该生填写分数。</div></div>');
+        return true;
+      }
+    });
+  }
+
+  /* ---------- 移除成员 ---------- */
+  function removeMember(sid, classId) {
+    const d = DB.load();
+    const s = d.students.find(x => x.id === sid);
+    if (!s) return;
+
+    const sh = DB.scoresheet(course.id, classId);
+    const row = sh ? sh.rows.find(r => r.studentId === sid) : null;
+
+    // BR07：有成绩（草稿或已确认）不允许移除
+    if (sh && sh.status === 'confirmed') {
+      UI.alertBox('本次移除未执行',
+        '该生所在分组已最终确认，成员与成绩都不能再变更。',
+        '<div class="banner err"><span>✕</span><div class="bd">' +
+        '<b>' + UI.esc(s.sno) + ' ' + UI.esc(s.name) + '</b> 的成绩已公布并转为只读。' +
+        '</div></div>');
+      return;
+    }
+    if (row && row.score !== null) {
+      UI.alertBox('本次移除未执行',
+        '该生已有草稿成绩，直接移出会让成绩失去归属。',
+        '<div class="banner err"><span>✕</span><div class="bd">' +
+        '<b>' + UI.esc(s.sno) + ' ' + UI.esc(s.name) + '</b> 已有草稿成绩 <b>' +
+        row.score + ' 分</b>，请先清空该生成绩后再移除。</div></div>');
+      return;
+    }
+
+    UI.modal({
+      title: '移出课程成员', tone: 'warn', confirmText: '移出',
+      desc: '确认把 ' + s.sno + ' ' + s.name + ' 移出本课程？',
+      onConfirm: () => {
+        d.enrollments = d.enrollments.filter(e =>
+          !(e.courseId === course.id && e.studentId === sid));
+        if (sh) sh.rows = sh.rows.filter(r => r.studentId !== sid);
+        // 组内没有成员就清理空分组
+        const left = d.enrollments.some(e =>
+          e.courseId === course.id && e.joinedClassId === classId);
+        if (!left) {
+          d.scoresheets = d.scoresheets.filter(x =>
+            !(x.courseId === course.id && x.classId === classId));
+        }
+        DB.save();
+        UI.toast('已移出 ' + s.name);
+        render();
+      }
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

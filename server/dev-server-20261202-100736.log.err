@@ -1,0 +1,16 @@
+
+[启动失败] 连不上 MySQL： ECONNREFUSED
+请逐项检查：
+  1) MySQL 服务是否已启动（Windows 服务名通常是 MySQL80 / MySQL）
+  2) server/.env 是否存在，DB_USER / DB_PASSWORD / DB_NAME 是否正确
+  3) 数据库是否已初始化：npm run db:init
+  4) 库名是否为 grade_system（首次需先建库，见 sql/01-schema.sql）
+
+
+[启动失败] 连不上 MySQL： ECONNREFUSED
+请逐项检查：
+  1) MySQL 服务是否已启动（Windows 服务名通常是 MySQL80 / MySQL）
+  2) server/.env 是否存在，DB_USER / DB_PASSWORD / DB_NAME 是否正确
+  3) 数据库是否已初始化：npm run db:init
+  4) 库名是否为 grade_system（首次需先建库，见 sql/01-schema.sql）
+

@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>班级与学生 · 学生成绩管理系统</title>
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<div id="app"></div>
+
+<script src="assets/js/store.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/shell.js"></script>
+<script>
+(function () {
+  const user = Auth.requireRole('teacher');
+  if (!user) return;
+
+  const main = Shell.mount(user, 'classes', '班级与学生',
+    '全体教师共同维护的共享目录 · 建档即建号，转班不改历史成绩归属');
+
+  let curId = null;
+
+  function render() {
+    const classes = DB.classes();
+    if (!curId || !DB.classById(curId)) curId = classes.length ? classes[0].id : null;
+
+    let h = '<div class="two-pane">';
+
+    /* ---- 左：班级 ---- */
+    h += '<div class="pane-l card card-pad" style="padding:16px 14px">' +
+      '<div class="between mb12" style="padding:0 4px">' +
+        '<b style="font-size:13.5px">班级目录</b>' +
+        '<button class="btn-text" id="btnNewClass">＋ 新建</button>' +
+      '</div>';
+
+    if (!classes.length) {
+      h += '<p class="muted" style="padding:18px 6px">还没有班级，先新建一个。</p>';
+    } else {
+      classes.forEach(c => {
+        const n = DB.studentsOfClass(c.id).length;
+        h += '<div class="class-item' + (c.id === curId ? ' on' : '') + '" data-id="' + c.id + '">' +
+          '<div><div class="cn">' + UI.esc(c.name) + '</div>' +
+          '<div class="cc">' + n + ' 名学生 · ' + UI.esc(c.grade || '') + '</div></div>' +
+          '<div style="display:flex;gap:2px">' +
+            '<button class="btn-text" data-act="rename" title="重命名">改名</button>' +
+            '<button class="btn-text danger" data-act="delclass" title="删除">删</button>' +
+          '</div></div>';
+      });
+    }
+    h += '</div>';
+
+    /* ---- 右：学生 ---- */
+    h += '<div class="card" style="flex:1;min-width:0">';
+    if (!curId) {
+      h += '<div class="state"><div class="ic">＋</div><h3>请先新建班级</h3>' +
+        '<p>学生必须归属于某个班级</p></div>';
+    } else {
+      const cls = DB.classById(curId);
+      const list = DB.studentsOfClass(curId);
+      h += '<div class="card-hd" style="padding:18px 22px 0;margin-bottom:14px">' +
+        '<div><b style="font-size:15.5px">' + UI.esc(cls.name) + '</b>' +
+        '<span class="muted" style="margin-left:10px">' + UI.esc(cls.dept || '') +
+        ' · ' + UI.esc(cls.grade || '') + ' · ' + list.length + ' 人</span></div>' +
+        '<button class="btn primary sm" id="btnAddStu">＋ 添加学生</button></div>';
+
+      if (!list.length) {
+        h += '<div class="state" style="padding:48px 20px">' +
+          '<h3>该班还没有学生</h3><p>添加学生会同时建立一个可登录的账号。</p></div>';
+      } else {
+        h += '<table class="tbl"><thead><tr>' +
+          '<th>学号</th><th>姓名</th><th>登录名</th><th>账号状态</th><th style="width:130px">操作</th>' +
+          '</tr></thead><tbody>';
+        list.forEach(s => {
+          const acc = DB.accountByUid(s.uid);
+          h += '<tr><td class="num">' + UI.esc(s.sno) + '</td>' +
+            '<td><b>' + UI.esc(s.name) + '</b></td>' +
+            '<td class="muted">' + UI.esc((acc || {}).login || '—') + '</td>' +
+            '<td>' + (acc ? '<span class="badge ok"><i class="dot"></i>可登录</span>'
+                         : '<span class="badge err">账号缺失</span>') + '</td>' +
+            '<td><button class="btn-text" data-act="edit" data-id="' + s.id + '">编辑 / 转班</button>' +
+            '<button class="btn-text danger" data-act="delstu" data-id="' + s.id + '">删除</button></td></tr>';
+        });
+        h += '</tbody></table>';
+      }
+    }
+    h += '</div></div>';
+    main.innerHTML = h;
+
+    bind();
+  }
+
+  function bind() {
+    document.getElementById('btnNewClass').onclick = newClass;
+
+    main.querySelectorAll('.class-item').forEach(el => {
+      el.addEventListener('click', ev => {
+        const act = ev.target.dataset.act;
+        const id = el.dataset.id;
+        if (act === 'rename') { ev.stopPropagation(); renameClass(id); return; }
+        if (act === 'delclass') { ev.stopPropagation(); delClass(id); return; }
+        curId = id; render();
+      });
+    });
+
+    const add = document.getElementById('btnAddStu');
+    if (add) add.onclick = addStudent;
+
+    main.querySelectorAll('[data-act="edit"]').forEach(b => {
+      b.onclick = () => editStudent(b.dataset.id);
+    });
+    main.querySelectorAll('[data-act="delstu"]').forEach(b => {
+      b.onclick = () => delStudent(b.dataset.id);
+    });
+  }
+
+  /* ---------- 班级 ---------- */
+  function newClass() {
+    UI.modal({
+      title: '新建班级',
+      desc: '班级名称在同一目录内唯一，重名会被拒绝。',
+      body:
+        '<div class="field"><label>班级名称 <i>*</i></label>' +
+          '<input class="input" id="cName" placeholder="如 软工2102" maxlength="16"></div>' +
+        '<div class="field"><label>所属院系</label>' +
+          '<input class="input" id="cDept" placeholder="如 软件学院" maxlength="20"></div>' +
+        '<div class="field"><label>年级</label>' +
+          '<input class="input" id="cGrade" placeholder="如 2021 级" maxlength="12"></div>' +
+        '<div class="err-line" id="cErr"></div>',
+      confirmText: '创建班级',
+      onConfirm: (wrap) => {
+        const name = wrap.querySelector('#cName').value.trim();
+        const err = wrap.querySelector('#cErr');
+        err.textContent = '';
+        if (!name) { err.textContent = '班级名称不能为空'; return false; }
+        if (DB.classes().some(c => c.name === name)) {
+          err.textContent = '班级「' + name + '」已存在，名称不能重复（BR06）';
+          return false;
+        }
+        const d = DB.load();
+        const nid = DB.uid('cls');
+        d.classes.push({
+          id: nid, name,
+          dept: wrap.querySelector('#cDept').value.trim(),
+          grade: wrap.querySelector('#cGrade').value.trim()
+        });
+        DB.save();
+        curId = nid;
+        UI.toast('班级已创建');
+        render();
+        return true;
+      }
+    });
+  }
+
+  function renameClass(id) {
+    const c = DB.classById(id);
+    UI.modal({
+      title: '重命名班级',
+      desc: '只改变显示名称，不影响历史课程分组与已录入的成绩。',
+      body:
+        '<div class="field"><label>当前名称</label>' +
+          '<input class="input" value="' + UI.esc(c.name) + '" disabled></div>' +
+        '<div class="field"><label>新名称 <i>*</i></label>' +
+          '<input class="input" id="rName" value="' + UI.esc(c.name) + '" maxlength="16"></div>' +
+        '<div class="err-line" id="rErr"></div>',
+      confirmText: '保存名称',
+      onConfirm: (wrap) => {
+        const v = wrap.querySelector('#rName').value.trim();
+        const err = wrap.querySelector('#rErr');
+        err.textContent = '';
+        if (!v) { err.textContent = '名称不能为空'; return false; }
+        if (DB.classes().some(x => x.id !== id && x.name === v)) {
+          err.textContent = '已存在同名班级'; return false;
+        }
+        c.name = v; DB.save();
+        UI.toast('名称已更新');
+        render();
+        return true;
+      }
+    });
+  }
+
+  function delClass(id) {
+    const c = DB.classById(id);
+    const stuN = DB.studentsOfClass(id).length;
+    const grpN = DB.load().enrollments.filter(e => e.joinedClassId === id).length;
+
+    if (stuN > 0 || grpN > 0) {
+      const reasons = [];
+      if (stuN > 0) reasons.push('仍有 <b>' + stuN + ' 名学生</b>');
+      if (grpN > 0) reasons.push('还有 <b>' + grpN + ' 条历史课程分组</b>仍引用它');
+      UI.alertBox('本次删除已取消',
+        '为防止历史成绩失去归属，有学生或被分组引用的班级不允许删除。',
+        '<div class="banner err"><span>✕</span><div class="bd">班级 <b>' +
+        UI.esc(c.name) + '</b> ' + reasons.join('，且') +
+        '。<br>请先把学生转到其他班级，或保留该班级。</div></div>');
+      return;
+    }
+
+    UI.modal({
+      title: '删除班级', tone: 'err', confirmText: '确认删除',
+      desc: '确认删除空班级「' + c.name + '」？该操作不可恢复。',
+      onConfirm: () => {
+        const d = DB.load();
+        d.classes = d.classes.filter(x => x.id !== id);
+        DB.save(); UI.toast('班级已删除'); curId = null; render();
+      }
+    });
+  }
+
+  /* ---------- 学生 ---------- */
+  function addStudent() {
+    const c = DB.classById(curId);
+    UI.modal({
+      title: '添加学生',
+      desc: '建档会同时创建一个可登录账号（登录名 = 学号，初始口令 123456）。',
+      width: 540,
+      body:
+        '<div class="field"><label>学号 <i>*</i></label>' +
+          '<input class="input" id="sSno" placeholder="如 20250080" maxlength="12"></div>' +
+        '<div class="field"><label>姓名 <i>*</i></label>' +
+          '<input class="input" id="sName" placeholder="请输入真实姓名" maxlength="16"></div>' +
+        '<div class="field"><label>所属班级</label>' +
+          '<input class="input" value="' + UI.esc(c.name) + '" disabled></div>' +
+        '<div class="banner info" style="font-size:12.5px"><span>i</span><div class="bd">' +
+          '学号或姓名不合法时整体失败，不会出现「有档案没账号」的半成品（BR05）。</div></div>' +
+        '<div class="err-line" id="sErr"></div>',
+      confirmText: '添加并建号',
+      onConfirm: (wrap) => {
+        const sno = wrap.querySelector('#sSno').value.trim();
+        const name = wrap.querySelector('#sName').value.trim();
+        const err = wrap.querySelector('#sErr');
+        err.textContent = '';
+        if (!sno) { err.textContent = '学号不能为空'; return false; }
+        if (!/^\d{6,12}$/.test(sno)) { err.textContent = '学号应为 6—12 位数字'; return false; }
+        if (!name) { err.textContent = '姓名不能为空'; return false; }
+        if (DB.studentBySno(sno)) { err.textContent = '学号 ' + sno + ' 已存在'; return false; }
+
+        const d = DB.load();
+        const accUid = 'acc_' + sno;
+        const sid = 'stu_' + sno;
+        // 账号与档案同一次写入
+        d.accounts.push({ uid: accUid, login: sno, pwd: '123456', role: 'student', name, sno, classId: curId });
+        d.students.push({ id: sid, sno, name, classId: curId, uid: accUid });
+        DB.save();
+        UI.toast('已添加 ' + name + '，账号同步建立');
+        render();
+        return true;
+      }
+    });
+  }
+
+  function editStudent(sid) {
+    const s = DB.load().students.find(x => x.id === sid);
+    const opts = DB.classes().map(c =>
+      '<option value="' + c.id + '"' + (c.id === s.classId ? ' selected' : '') + '>' +
+      UI.esc(c.name) + '</option>').join('');
+
+    UI.modal({
+      title: '编辑学生资料',
+      desc: '转班只改变当前归属；加入课程时所在的班级（历史分组）不变。',
+      body:
+        '<div class="field"><label>学号</label>' +
+          '<input class="input" value="' + UI.esc(s.sno) + '" disabled></div>' +
+        '<div class="field"><label>姓名 <i>*</i></label>' +
+          '<input class="input" id="eName" value="' + UI.esc(s.name) + '" maxlength="16"></div>' +
+        '<div class="field"><label>转班</label>' +
+          '<select class="select" id="eClass">' + opts + '</select></div>' +
+        '<div class="err-line" id="eErr"></div>',
+      confirmText: '保存',
+      onConfirm: (wrap) => {
+        const name = wrap.querySelector('#eName').value.trim();
+        const ncid = wrap.querySelector('#eClass').value;
+        const err = wrap.querySelector('#eErr');
+        err.textContent = '';
+        if (!name) { err.textContent = '姓名不能为空'; return false; }
+
+        const d = DB.load();
+        const rec = d.students.find(x => x.id === sid);
+        rec.name = name;
+        rec.classId = ncid;
+        const acc = d.accounts.find(a => a.uid === rec.uid);
+        if (acc) { acc.name = name; acc.classId = ncid; }
+        DB.save();
+        UI.toast('资料已保存');
+        render();
+        return true;
+      }
+    });
+  }
+
+  function delStudent(sid) {
+    const d = DB.load();
+    const s = d.students.find(x => x.id === sid);
+    const ens = d.enrollments.filter(e => e.studentId === sid);
+
+    if (ens.length) {
+      // 有课程归属（可能已有成绩）→ 拒绝，并列出课程
+      const names = ens.map(e => {
+        const c = DB.courseById(e.courseId);
+        return c ? c.code + ' ' + c.name : '';
+      }).filter(Boolean);
+      UI.alertBox('本次删除未执行',
+        '该生已加入课程，删除会连带丢失成绩归属。',
+        '<div class="banner err"><span>✕</span><div class="bd">' +
+        '<b>' + UI.esc(s.sno) + ' ' + UI.esc(s.name) + '</b> 已加入：<br>' +
+        names.map(n => '· ' + UI.esc(n)).join('<br>') +
+        '<br><br>请先在课程详情中移出该生，再删除档案与账号。</div></div>');
+      return;
+    }
+
+    UI.modal({
+      title: '删除学生及其账号', tone: 'err', confirmText: '确认删除',
+      desc: '账号与档案将一并删除，不可恢复。',
+      onConfirm: () => {
+        d.students = d.students.filter(x => x.id !== sid);
+        d.accounts = d.accounts.filter(x => x.uid !== s.uid);
+        DB.save();
+        UI.toast('学生已删除');
+        render();
+      }
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>登录 · 高校学生成绩管理系统</title>
+<link rel="stylesheet" href="assets/css/app.css">
+<style>
+  /* 本页专用样式：不改公共 app.css，避免影响其它页面 */
+  .login-left .ver{position:absolute;left:8vw;bottom:26px;font-size:11.5px;color:#A08D80;letter-spacing:.4px}
+
+  .login-err{display:none}
+  .login-err.show{display:flex;gap:10px;align-items:flex-start;line-height:1.65}
+  .login-err .txt{flex:1}
+  .lg-retry{
+    flex:0 0 auto;background:#fff;border:1px solid #E7BDB4;color:#A84237;
+    font-size:12px;font-weight:600;padding:3px 10px;border-radius:7px;cursor:pointer;
+    transition:.15s;
+  }
+  .lg-retry:hover{background:#FDF1EE;border-color:#D99A8E}
+
+  .err-line:empty{display:none}
+  .err-line{margin-top:5px}
+
+  .lg-spin{
+    width:15px;height:15px;border-radius:50%;
+    border:2px solid rgba(255,255,255,.45);border-top-color:#fff;
+    animation:lgspin .7s linear infinite;
+  }
+  @keyframes lgspin{to{transform:rotate(360deg)}}
+  #submitBtn:disabled{opacity:.72}
+  #submitBtn.is-ok{background:#5F8C63}
+
+  .lg-mock{
+    display:flex;align-items:flex-start;gap:7px;margin-top:14px;
+    font-size:11.5px;color:var(--ink3);line-height:1.55;cursor:pointer;user-select:none;
+  }
+  .lg-mock input{margin-top:2px;accent-color:var(--primary);cursor:pointer}
+</style>
+</head>
+<body>
+
+<div class="login-wrap">
+  <div class="login-left">
+    <div class="mk">
+      <div class="box">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5V5.5Z"/>
+          <path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/>
+        </svg>
+      </div>
+      <div><b style="font-size:15px">高校学生成绩管理系统</b>
+        <div style="font-size:11px;color:#9A8980;letter-spacing:1.6px">GRADE MANAGEMENT</div></div>
+    </div>
+
+    <h1>成绩的每一步<br><span>都留得住、查得清</span></h1>
+    <p class="desc">按角色进入各自的范围：教师维护课程、班级与成绩；学生只看得到已最终确认的分数。</p>
+
+    <div class="pts">
+      <div class="pt"><i>1</i><span>课程与班级分组相互独立，转班不影响历史成绩归属</span></div>
+      <div class="pt"><i>2</i><span>全班齐备才允许公布，有缺口一律拦下并指名到人</span></div>
+      <div class="pt"><i>3</i><span>确认后整班只读，学生端未公布课程不返回任何分数</span></div>
+    </div>
+
+    <div class="ver">实验一 · 登录页与欢迎页</div>
+  </div>
+
+  <div class="login-right">
+    <div class="login-box">
+      <h2>登录</h2>
+      <p class="tt">用教师或学生账号进入对应工作台</p>
+
+      <!-- 全局结果提示：失败 / 网络异常（可重试） -->
+      <div class="login-err" id="alertBox" role="alert" aria-live="polite">
+        <span class="txt" id="alertText"></span>
+        <button type="button" class="lg-retry hide" id="retryBtn">重试</button>
+      </div>
+
+      <form id="loginForm" novalidate autocomplete="off" aria-busy="false">
+        <div class="field">
+          <label for="username">用户名<i>*</i></label>
+          <input class="input" type="text" id="username" name="username"
+                 placeholder="教师工号 / 学生学号" autocomplete="username"
+                 aria-describedby="errUsername" aria-invalid="false">
+          <div class="err-line" id="errUsername" role="alert"></div>
+        </div>
+
+        <div class="field">
+          <label for="password">密码<i>*</i></label>
+          <div class="pwd-wrap">
+            <input class="input" type="password" id="password" name="password"
+                   placeholder="请输入密码" autocomplete="current-password"
+                   aria-describedby="errPassword" aria-invalid="false">
+            <button type="button" class="eye" id="eyeBtn" aria-label="显示密码">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+          <div class="err-line" id="errPassword" role="alert"></div>
+        </div>
+
+        <button type="submit" class="btn primary block" id="submitBtn" style="height:42px">
+          <span class="lg-spin hide" id="spin" aria-hidden="true"></span>
+          <span id="submitText">登录</span>
+        </button>
+      </form>
+
+      <div class="demo">
+        <div class="dh">演示账号（点一下自动填入）</div>
+        <div class="row">
+          <button class="chip" type="button" data-u="zhangming" data-p="123456">
+            <b>教师 · 张明</b>zhangming / 123456
+          </button>
+          <button class="chip" type="button" data-u="20250051" data-p="123456">
+            <b>学生 · 王芳</b>20250051 / 123456
+          </button>
+        </div>
+      </div>
+
+      <label class="lg-mock">
+        <input type="checkbox" id="failSwitch">
+        <span>模拟请求失败（演练：网络异常 → 提示 → 恢复后重试）</span>
+      </label>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/store.js"></script>
+<script src="assets/js/accounts.js"></script>
+<script src="assets/js/login-api.js"></script>
+<script src="assets/js/ui.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* 已登录就别重复登 */
+  var cur = (window.Auth && Auth.current && Auth.current()) || (window.LoginAPI && LoginAPI.session());
+  if (cur) { location.replace('home.html'); return; }
+
+  var form   = document.getElementById('loginForm');
+  var userEl = document.getElementById('username');
+  var pwdEl  = document.getElementById('password');
+  var errU   = document.getElementById('errUsername');
+  var errP   = document.getElementById('errPassword');
+  var btn    = document.getElementById('submitBtn');
+  var txt    = document.getElementById('submitText');
+  var spin   = document.getElementById('spin');
+  var alertBox = document.getElementById('alertBox');
+  var alertText = document.getElementById('alertText');
+  var retryBtn = document.getElementById('retryBtn');
+  var failSwitch = document.getElementById('failSwitch');
+  var eye    = document.getElementById('eyeBtn');
+
+  var busy = false;          // 提交中：挡住重复提交
+  var lastTry = null;        // 最后一次提交的输入，供"重试"复用
+
+  /* ---------- 提示 ---------- */
+  function setFieldError(el, box, msg) {
+    box.textContent = msg;
+    el.classList.add('bad');
+    el.setAttribute('aria-invalid', 'true');
+  }
+  function clearFieldError(el, box) {
+    box.textContent = '';
+    el.classList.remove('bad');
+    el.setAttribute('aria-invalid', 'false');
+  }
+  function clearAlert() {
+    alertBox.classList.remove('show');
+    alertText.textContent = '';
+    retryBtn.classList.add('hide');
+  }
+  function showAlert(msg, canRetry) {
+    alertText.textContent = msg;
+    retryBtn.classList.toggle('hide', !canRetry);
+    alertBox.classList.remove('show');
+    void alertBox.offsetWidth;          // 重新触发抖动动画
+    alertBox.classList.add('show');
+  }
+
+  /* ---------- 提交中 ---------- */
+  function setBusy(on, done) {
+    busy = on;
+    btn.disabled = on;
+    btn.classList.toggle('is-ok', !!done);
+    form.setAttribute('aria-busy', on ? 'true' : 'false');
+    spin.classList.toggle('hide', !on);
+    txt.textContent = done ? '登录成功，正在进入…' : (on ? '登录中…' : '登录');
+    userEl.readOnly = on;
+    pwdEl.readOnly = on;
+  }
+
+  /* ---------- 必填校验：字段级，不发请求、不跳转 ---------- */
+  function validate() {
+    var u = userEl.value.trim();
+    var p = pwdEl.value.trim();
+    var firstBad = null;
+
+    if (!u) { setFieldError(userEl, errU, '请输入用户名'); firstBad = firstBad || userEl; }
+    else clearFieldError(userEl, errU);
+
+    if (!p) { setFieldError(pwdEl, errP, '请输入密码'); firstBad = firstBad || pwdEl; }
+    else clearFieldError(pwdEl, errP);
+
+    if (firstBad) firstBad.focus();
+    return !firstBad;
+  }
+
+  /* ---------- 走统一请求入口 ---------- */
+  async function doLogin(input) {
+    lastTry = input;
+    clearAlert();
+    setBusy(true);
+
+    var r;
+    try {
+      r = await LoginAPI.submit(input);
+    } catch (e) {
+      r = { ok: false, code: 'NETWORK', message: '请求异常中断，请重试。' };
+    }
+
+    /* 成功 → 进入欢迎页 */
+    if (r.ok) {
+      setBusy(true, true);
+      setTimeout(function () { location.replace('home.html'); }, 420);
+      return;
+    }
+
+    /* 失败 → 保持在本页，给出原因 */
+    setBusy(false);
+    retryBtn.classList.toggle('hide', r.code !== 'NETWORK');
+    showAlert(r.message, r.code === 'NETWORK');
+    failSwitch.checked = LoginAPI.willFail();   // 演练开关已自动恢复
+
+    if (r.code === 'BAD_CREDENTIALS') {
+      pwdEl.focus();
+      pwdEl.select();
+    } else if (r.code === 'EMPTY') {
+      validate();
+    }
+  }
+
+  /* ---------- 事件 ---------- */
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();                 // 必须：否则地址栏会带上账号密码
+    if (busy) return;                   // 提交中，忽略重复点击
+    if (!validate()) return;            // 必填项缺失：只提示，不跳转
+    doLogin({ username: userEl.value, password: pwdEl.value });
+  });
+
+  retryBtn.addEventListener('click', function () {
+    if (busy || !lastTry) return;
+    doLogin(lastTry);                   // 恢复后重试
+  });
+
+  failSwitch.addEventListener('change', function () {
+    LoginAPI.setFailNext(failSwitch.checked);
+  });
+
+  eye.addEventListener('click', function () {
+    var show = pwdEl.type === 'password';
+    pwdEl.type = show ? 'text' : 'password';
+    eye.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+    pwdEl.focus();
+  });
+
+  userEl.addEventListener('input', function () { clearFieldError(userEl, errU); clearAlert(); });
+  pwdEl.addEventListener('input', function () { clearFieldError(pwdEl, errP); clearAlert(); });
+
+  document.querySelectorAll('.demo .chip').forEach(function (b) {
+    b.addEventListener('click', function () {
+      userEl.value = b.dataset.u;
+      pwdEl.value = b.dataset.p;
+      clearFieldError(userEl, errU);
+      clearFieldError(pwdEl, errP);
+      clearAlert();
+      pwdEl.focus();
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>欢迎 · 高校学生成绩管理系统</title>
+<link rel="stylesheet" href="assets/css/app.css">
+<style>
+  /* 本页专用样式：不改公共 app.css */
+  .wl-body{
+    min-height:100vh;background:
+      radial-gradient(900px 520px at 12% -6%, #F6E3D6 0%, rgba(246,227,214,0) 62%),
+      radial-gradient(760px 460px at 96% 8%, #FBEDE2 0%, rgba(251,237,226,0) 58%),
+      var(--bg);
+    display:flex;flex-direction:column;align-items:center;padding:28px 24px 34px;
+  }
+  .wl-top{
+    width:100%;max-width:920px;display:flex;align-items:center;justify-content:space-between;
+    gap:16px;margin-bottom:clamp(20px,4vh,44px);
+  }
+  .wl-brand{display:flex;align-items:center;gap:11px}
+  .wl-mark{
+    width:42px;height:42px;border-radius:13px;flex:0 0 42px;color:#fff;
+    background:linear-gradient(135deg,#EE9077,#D9674A);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 6px 18px rgba(200,95,70,.28);
+  }
+  .wl-brand b{display:block;font-size:15px;line-height:1.35;letter-spacing:.3px}
+  .wl-brand span{display:block;font-size:10.5px;color:var(--ink3);letter-spacing:1.5px}
+  .wl-sess{font-size:11.5px;color:var(--ink3);display:flex;align-items:center;gap:6px}
+  .wl-sess::before{
+    content:'';width:6px;height:6px;border-radius:50%;background:var(--ok);
+    box-shadow:0 0 0 3px rgba(95,140,99,.14);
+  }
+
+  .wl-card{
+    width:100%;max-width:640px;background:#fff;border:1px solid var(--line);
+    border-radius:24px;box-shadow:0 18px 50px rgba(150,105,80,.10);
+    padding:clamp(26px,5vw,40px);position:relative;overflow:hidden;
+    animation:wlin .32s ease both;
+  }
+  @keyframes wlin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .wl-card::after{
+    content:'';position:absolute;right:-70px;top:-70px;width:200px;height:200px;
+    border-radius:50%;background:rgba(224,122,95,.09);pointer-events:none;
+  }
+
+  .wl-badge{
+    display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;
+    background:var(--okl);color:var(--ok);padding:4px 11px;border-radius:999px;margin-bottom:16px;
+  }
+  .wl-card h1{font-size:clamp(22px,3.4vw,29px);line-height:1.45;font-weight:700;letter-spacing:.3px}
+  .wl-card h1 em{font-style:normal;color:var(--primary-d)}
+  .wl-sub{margin-top:10px;font-size:13.5px;color:var(--ink2);line-height:1.85}
+
+  .wl-info{
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin:24px 0 20px;
+    background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;
+  }
+  .wl-info.is-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .wl-info>div{background:#FFFDFB;padding:12px 13px;min-width:0}
+  .wl-info i{display:block;font-style:normal;font-size:11.5px;color:var(--ink3);margin-bottom:3px}
+  .wl-info b{display:block;font-size:13.5px;font-weight:600;line-height:1.5;word-break:break-all}
+  .wl-info b#wlTime{font-size:12.5px;white-space:nowrap;word-break:keep-all}
+
+  .wl-tip{
+    display:flex;gap:10px;background:#FDF6EF;border:1px solid #F2E1D2;
+    border-radius:12px;padding:12px 14px;font-size:12.5px;color:#8A6A52;line-height:1.75;
+  }
+  .wl-tip svg{flex:0 0 16px;margin-top:2px;color:#C9975B}
+
+  .wl-acts{display:flex;gap:10px;margin-top:22px}
+  .wl-acts .btn{height:42px;padding:0 22px;font-size:14px}
+
+  .wl-quick{margin-top:22px;border-top:1px dashed var(--line);padding-top:16px}
+  .wl-quick .qh{font-size:11.5px;color:var(--ink3);letter-spacing:1px;margin-bottom:9px}
+  .wl-quick .qr{display:flex;flex-wrap:wrap;gap:8px}
+  .wl-quick a{
+    font-size:12.5px;color:var(--ink2);border:1px solid var(--line);background:#fff;
+    padding:6px 13px;border-radius:999px;transition:.15s;display:inline-flex;align-items:center;gap:6px;
+  }
+  .wl-quick a:hover{border-color:var(--primary);color:#B0613F;background:#FFF9F5}
+
+  .wl-foot{
+    margin-top:auto;padding-top:26px;font-size:11.5px;color:var(--ink3);text-align:center;line-height:1.9;
+  }
+
+  @media (max-width:640px){
+    .wl-info{grid-template-columns:repeat(2,1fr)}
+    .wl-sess{display:none}
+  }
+</style>
+</head>
+<body class="wl-body">
+
+<header class="wl-top">
+  <div class="wl-brand">
+    <div class="wl-mark">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5V5.5Z"/>
+        <path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/>
+      </svg>
+    </div>
+    <div><b>高校学生成绩管理系统</b><span>GRADE MANAGEMENT</span></div>
+  </div>
+  <div class="wl-sess">已登录 · 本次会话仅在本标签页有效</div>
+</header>
+
+<main class="wl-card">
+  <div class="wl-badge">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>
+    登录成功
+  </div>
+
+  <h1><em id="wlName">—</em>，欢迎回来</h1>
+  <p class="wl-sub" id="wlSub">你已通过账号验证，进入高校学生成绩管理系统。</p>
+
+  <div class="wl-info" id="wlInfo">
+    <div><i>身份</i><b id="wlRole">—</b></div>
+    <div><i>用户名</i><b id="wlLogin">—</b></div>
+    <div id="wlNoCell"><i id="wlNoLabel">学号</i><b id="wlNo">—</b></div>
+    <div><i>登录时间</i><b id="wlTime">—</b></div>
+  </div>
+
+  <div class="wl-tip">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/><path d="M12 8.2v.2M12 11v5"/>
+    </svg>
+    <span id="wlTip">本页是登录成功的欢迎页，用于确认当前登录身份。</span>
+  </div>
+
+  <div class="wl-acts">
+    <a class="btn primary" id="wlEnter" href="#">进入工作台</a>
+    <button class="btn ghost" id="wlLogout" type="button">退出登录</button>
+  </div>
+
+  <div class="wl-quick">
+    <div class="qh">当前身份可进入的页面</div>
+    <div class="qr" id="wlQuick"></div>
+  </div>
+</main>
+
+<footer class="wl-foot">
+  实验一 · 登录页与欢迎页｜账号数据来自独立文件 accounts.js，登录请求统一由 login-api.js 返回
+</footer>
+
+<script src="assets/js/store.js"></script>
+<script src="assets/js/login-api.js"></script>
+<script src="assets/js/ui.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* 守卫：没有会话就回登录页（未登录不进欢迎页） */
+  var user = LoginAPI.session();
+  if (!user || !user.name) {
+    LoginAPI.clear();
+    location.replace('login.html');
+    return;
+  }
+
+  var isTeacher = user.role === 'teacher';
+  var className = '';
+  try {
+    var c = user.classId && window.DB ? DB.classById(user.classId) : null;
+    className = c ? c.name : '';
+  } catch (e) { className = ''; }
+
+  /* ---------- 用户名与身份 ---------- */
+  document.getElementById('wlName').textContent = user.name;
+  document.getElementById('wlRole').textContent = isTeacher ? '教师（任课教师）' : '学生';
+  document.getElementById('wlLogin').textContent = user.login || '—';
+
+  document.getElementById('wlNoLabel').textContent = isTeacher ? '工号' : '学号';
+  document.getElementById('wlNo').textContent = user.sno || (isTeacher ? user.login : '—') || '—';
+
+  /* 教师没有学号，就不摆一个和用户名重复的格子 */
+  if (isTeacher) {
+    document.getElementById('wlNoCell').style.display = 'none';
+    document.getElementById('wlInfo').classList.add('is-3');
+  }
+
+  var d = new Date(user.loginAt || Date.now());
+  var p2 = function (n) { return n < 10 ? '0' + n : '' + n; };
+  document.getElementById('wlTime').textContent =
+    d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) +
+    ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+
+  document.getElementById('wlSub').textContent = isTeacher
+    ? '你已以教师身份登录，可以维护本人课程、班级学生与课程成绩。'
+    : '你已以学生身份登录，' + (className ? '所在班级 ' + className + '，' : '') +
+      '只能查看教师最终确认后的成绩。';
+
+  document.getElementById('wlTip').textContent = isTeacher
+    ? '提示：教师端按「我的课程 → 课程详情 → 成绩录入 → 最终确认」推进；确认后整班只读。'
+    : '提示：未最终确认的课程不会返回任何分数，查不到是正常状态，不是加载失败。';
+
+  /* ---------- 入口 ---------- */
+  var enter = document.getElementById('wlEnter');
+  enter.href = isTeacher ? 'courses.html' : 'my-scores.html';
+
+  var NAV = isTeacher
+    ? [['我的课程', 'courses.html'], ['班级与学生', 'classes.html'],
+       ['成绩录入', 'scores.html'], ['课程统计', 'stats.html']]
+    : [['我的成绩', 'my-scores.html']];
+
+  document.getElementById('wlQuick').innerHTML = NAV.map(function (n) {
+    return '<a href="' + n[1] + '">' + n[0] + '</a>';
+  }).join('');
+
+  /* ---------- 退出登录 ---------- */
+  document.getElementById('wlLogout').addEventListener('click', function () {
+    UI.modal({
+      title: '退出登录',
+      desc: '退出后当前身份立即失效，需要重新输入用户名和密码。',
+      body: '<p class="muted">登录态保存在本标签页，退出后不会残留。</p>',
+      confirmText: '退出',
+      tone: 'warn',
+      onConfirm: function () {
+        LoginAPI.clear();
+        location.replace('login.html');
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

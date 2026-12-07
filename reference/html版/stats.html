@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>课程统计 · 学生成绩管理系统</title>
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<div id="app"></div>
+
+<script src="assets/js/store.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/shell.js"></script>
+<script>
+(function () {
+  const user = Auth.requireRole('teacher');
+  if (!user) return;
+
+  const main = Shell.mount(user, 'stats', '课程统计',
+    '只统计本人课程 · 未录入不计入平均分分母');
+
+  const courses = DB.coursesOf(user.uid);
+  let curId = (new URLSearchParams(location.search).get('id')) ||
+    (courses[0] || {}).id || null;
+
+  function render() {
+    if (!courses.length) {
+      main.innerHTML = '<div class="card"><div class="state"><h3>还没有课程</h3>' +
+        '<p>创建课程并加入成员后，这里才会有统计。</p>' +
+        '<a class="btn primary" href="courses.html">去新建课程</a></div></div>';
+      return;
+    }
+
+    const c = DB.courseById(curId) || courses[0];
+    curId = c.id;
+    const groups = DB.memberGroups(c.id);
+
+    // 汇总所有分组的成绩行
+    let all = [];
+    groups.forEach(g => {
+      const sh = DB.scoresheet(c.id, g.classId);
+      const rows = sh ? sh.rows : g.list.map(s => ({ studentId: s.id, score: null }));
+      rows.forEach(r => {
+        const stu = DB.load().students.find(s => s.id === r.studentId);
+        all.push({ ...r, name: stu ? stu.name : '', sno: stu ? stu.sno : '',
+          className: g.className, classId: g.classId });
+      });
+    });
+
+    const scored = all.filter(r => r.score !== null);
+    const missing = all.length - scored.length;
+    const avg = scored.length
+      ? (scored.reduce((s, r) => s + r.score, 0) / scored.length) : 0;
+    const pass = scored.filter(r => r.score >= 60).length;
+    const rate = scored.length ? Math.round(pass / scored.length * 100) : 0;
+
+    const bands = [
+      { k: '90—100', n: scored.filter(r => r.score >= 90).length, c: '#5F8C63' },
+      { k: '80—89', n: scored.filter(r => r.score >= 80 && r.score < 90).length, c: '#7FA882' },
+      { k: '70—79', n: scored.filter(r => r.score >= 70 && r.score < 80).length, c: '#D9963C' },
+      { k: '60—69', n: scored.filter(r => r.score >= 60 && r.score < 70).length, c: '#E0A45C' },
+      { k: '0—59', n: scored.filter(r => r.score < 60).length, c: '#C9584B' }
+    ];
+    const maxN = Math.max(1, ...bands.map(b => b.n));
+    const total = all.length || 1;
+
+    const cOpts = courses.map(x =>
+      '<option value="' + x.id + '"' + (x.id === c.id ? ' selected' : '') + '>' +
+      UI.esc(x.code + ' ' + x.name) + '</option>').join('');
+
+    let h = '<div class="card card-pad mb16"><div class="between">' +
+      '<div class="rowc"><span class="muted">课程</span>' +
+        '<select class="select" id="selC" style="width:250px">' + cOpts + '</select></div>' +
+      '<a class="btn ghost" href="course-detail.html?id=' + c.id + '">课程详情</a></div></div>';
+
+    h += '<div class="grid g4 mb16">' +
+      card('课程成员', all.length, '人') +
+      card('已录入', scored.length, '人') +
+      card('未录入', missing, '人', missing ? 'warn' : 'ok') +
+      card('平均分', scored.length ? avg.toFixed(1) : '—', scored.length ? '分' : '') +
+      '</div>';
+
+    h += '<div class="grid g2">';
+
+    /* 分布 */
+    h += '<div class="card card-pad"><div class="card-hd"><h2>分数分布</h2>' +
+      '<span class="tip">共 ' + scored.length + ' 份有效成绩</span></div>';
+    if (!scored.length) {
+      h += '<p class="muted" style="padding:20px 0">还没有录入任何成绩。</p>';
+    } else {
+      bands.forEach(b => {
+        const w = Math.round(b.n / maxN * 100);
+        h += '<div style="margin-bottom:13px">' +
+          '<div class="between" style="font-size:12.5px;margin-bottom:5px">' +
+            '<span class="muted">' + b.k + ' 分</span>' +
+            '<b style="font-variant-numeric:tabular-nums">' + b.n + ' 人</b></div>' +
+          '<div class="bar" style="height:8px;background:#F3EAE2;border-radius:99px">' +
+            '<i style="display:block;height:100%;border-radius:99px;width:' + w +
+            '%;background:' + b.c + '"></i></div></div>';
+      });
+    }
+    h += '</div>';
+
+    /* 分组明细 */
+    h += '<div class="card card-pad"><div class="card-hd"><h2>分组明细</h2>' +
+      '<span class="tip">及格率 ' + rate + '%</span></div>';
+    if (!groups.length) {
+      h += '<p class="muted" style="padding:20px 0">该课程还没有成员。</p>';
+    } else {
+      h += '<table class="tbl"><thead><tr><th>班级分组</th><th>人数</th>' +
+        '<th>已录</th><th>状态</th></tr></thead><tbody>';
+      groups.forEach(g => {
+        const sh = DB.scoresheet(c.id, g.classId);
+        const rows = sh ? sh.rows : [];
+        const rec = rows.filter(r => r.score !== null).length;
+        const badge = !sh ? '<span class="badge gray">未开始</span>'
+          : sh.status === 'confirmed' ? '<span class="badge ok">已确认 · 只读</span>'
+          : '<span class="badge warn">待确认</span>';
+        h += '<tr><td><b>' + UI.esc(g.className) + '</b></td>' +
+          '<td>' + g.list.length + '</td>' +
+          '<td class="num">' + rec + '/' + g.list.length + '</td>' +
+          '<td>' + badge + '</td></tr>';
+      });
+      h += '</tbody></table>';
+    }
+    h += '</div></div>';
+
+    main.innerHTML = h;
+    document.getElementById('selC').onchange = e =>
+      location.href = 'stats.html?id=' + encodeURIComponent(e.target.value);
+  }
+
+  function card(k, v, u, tone) {
+    return '<div class="stat"><div class="k">' + k + '</div>' +
+      '<div class="v ' + (tone || '') + '">' + v + '<small>' + u + '</small></div></div>';
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

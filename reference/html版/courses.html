@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的课程 · 学生成绩管理系统</title>
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<div id="app"></div>
+
+<script src="assets/js/store.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/shell.js"></script>
+<script>
+(function () {
+  const user = Auth.requireRole('teacher');
+  if (!user) return;
+
+  const main = Shell.mount(user, 'courses', '我的课程',
+    '登录后的落地页 · 课程与成绩都限定在本人创建的范围内');
+
+  function courseStat(c) {
+    const ens = DB.enrollmentsOf(c.id);
+    const groups = [...new Set(ens.map(e => e.joinedClassId))];
+    let recorded = 0, confirmed = 0, pending = 0;
+    groups.forEach(gid => {
+      const sh = DB.scoresheet(c.id, gid);
+      const rows = sh ? sh.rows : ens.filter(e => e.joinedClassId === gid)
+        .map(e => ({ studentId: e.studentId, score: null }));
+      recorded += rows.filter(r => r.score !== null).length;
+      if (sh && sh.status === 'confirmed') confirmed++; else pending++;
+    });
+    return { members: ens.length, groups: groups.length, recorded, confirmed, pending };
+  }
+
+  function render() {
+    const list = DB.coursesOf(user.uid);
+    let totMembers = 0, totPending = 0, totConfirmed = 0;
+    list.forEach(c => {
+      const s = courseStat(c);
+      totMembers += s.members; totPending += s.pending; totConfirmed += s.confirmed;
+    });
+
+    let h = '';
+    h += '<div class="grid g4 mb20">' +
+      stat('我的课程', list.length, '门', '') +
+      stat('课程成员', totMembers, '人', '') +
+      stat('已公布分组', totConfirmed, '个', 'ok') +
+      stat('待确认分组', totPending, '个', totPending ? 'warn' : '') +
+      '</div>';
+
+    if (!list.length) {
+      // 空态：绝不写"加载失败"，也不写任何统计数字
+      h += '<div class="card"><div class="state">' +
+        '<div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" ' +
+        'stroke="currentColor" stroke-width="1.7" stroke-linecap="round">' +
+        '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5V5.5Z"/></svg></div>' +
+        '<h3>还没有课程</h3><p>你还没有创建任何课程，从「新建课程」开始吧。</p>' +
+        '<button class="btn primary" id="btnNew2">＋ 新建课程</button>' +
+        '</div></div>';
+    } else {
+      h += '<div class="course-list">';
+      list.forEach(c => {
+        const s = courseStat(c);
+        const pct = s.members ? Math.round(s.recorded / s.members * 100) : 0;
+        h += '<div class="course" data-id="' + c.id + '">' +
+          '<div class="code">' + UI.esc(c.code) + '</div>' +
+          '<h3>' + UI.esc(c.name) + '</h3>' +
+          '<div class="meta">' +
+            '<span>' + s.members + ' 名成员</span>' +
+            '<span>' + s.groups + ' 个班级分组</span>' +
+            '<span>已录 ' + s.recorded + '/' + s.members + '</span>' +
+          '</div>' +
+          '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+          '<div class="acts">' +
+            '<button class="btn ghost sm" data-act="open">进入课程</button>' +
+            '<button class="btn-text danger" data-act="del" style="margin-left:auto">删除课程</button>' +
+          '</div>' +
+        '</div>';
+      });
+      h += '<div class="course new" id="btnNew">' +
+        '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+        'stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>' +
+        '<span style="font-size:13.5px;font-weight:600">新建课程</span></div>';
+      h += '</div>';
+    }
+
+    main.innerHTML = h;
+
+    // 入口
+    const openNew = () => newCourse();
+    const b1 = document.getElementById('btnNew');
+    const b2 = document.getElementById('btnNew2');
+    if (b1) b1.addEventListener('click', openNew);
+    if (b2) b2.addEventListener('click', openNew);
+
+    main.querySelectorAll('.course[data-id]').forEach(card => {
+      const id = card.dataset.id;
+      card.addEventListener('click', ev => {
+        const act = ev.target.dataset.act;
+        if (act === 'del') { ev.stopPropagation(); delCourse(id); return; }
+        location.href = 'course-detail.html?id=' + encodeURIComponent(id);
+      });
+    });
+  }
+
+  function stat(k, v, unit, tone) {
+    return '<div class="stat"><div class="k">' + k + '</div>' +
+      '<div class="v ' + (tone || '') + '">' + v +
+      '<small>' + unit + '</small></div></div>';
+  }
+
+  /* ---- 新建课程 ---- */
+  function newCourse() {
+    UI.modal({
+      title: '新建课程',
+      desc: '课程代码是唯一标识，建好后不可重复；课程默认归属当前登录教师。',
+      width: 520,
+      body:
+        '<div class="field"><label>课程代码 <i>*</i></label>' +
+          '<input class="input" id="fCode" placeholder="如 CS301" maxlength="12"></div>' +
+        '<div class="field"><label>课程名称 <i>*</i></label>' +
+          '<input class="input" id="fName" placeholder="如 数据科学导论" maxlength="30"></div>' +
+        '<div class="err-line" id="fErr"></div>',
+      confirmText: '创建课程',
+      onConfirm: (wrap) => {
+        const code = wrap.querySelector('#fCode').value.trim().toUpperCase();
+        const name = wrap.querySelector('#fName').value.trim();
+        const err = wrap.querySelector('#fErr');
+
+        err.textContent = '';
+        if (!code) { err.textContent = '课程代码不能为空'; return false; }
+        if (!name) { err.textContent = '课程名称不能为空'; return false; }
+        if (DB.courseByCode(code)) {
+          err.textContent = '课程代码 ' + code + ' 已被使用，请换一个（BR02）';
+          wrap.querySelector('#fCode').classList.add('bad');
+          return false;
+        }
+
+        const d = DB.load();
+        d.courses.push({
+          id: DB.uid('crs'), code, name, teacherUid: user.uid,
+          createdAt: new Date().toISOString().slice(0, 10)
+        });
+        DB.save();
+        UI.toast('课程 ' + code + ' 已创建');
+        render();
+        return true;
+      }
+    });
+  }
+
+  /* ---- 删除课程 ---- */
+  function delCourse(id) {
+    const c = DB.courseById(id);
+    const s = courseStat(c);
+
+    if (s.members > 0) {
+      // BR07：有成员不允许删
+      UI.alertBox('本次删除未执行',
+        '删除课程属高危操作，有成员的课程不允许删除。',
+        '<div class="banner err"><span>✕</span><div class="bd">' +
+        '课程 <b>' + UI.esc(c.code) + ' ' + UI.esc(c.name) + '</b> 仍有 <b>' + s.members +
+        ' 名成员</b>，直接删除会让这些成员的成绩失去归属。<br>' +
+        '请先到课程详情里逐一移出成员，或保留该课程。</div></div>');
+      return;
+    }
+
+    UI.modal({
+      title: '删除课程',
+      desc: '确认删除 ' + c.code + ' ' + c.name + '？该操作不可恢复。',
+      tone: 'err', confirmText: '确认删除',
+      onConfirm: () => {
+        const d = DB.load();
+        d.courses = d.courses.filter(x => x.id !== id);
+        d.enrollments = d.enrollments.filter(x => x.courseId !== id);
+        d.scoresheets = d.scoresheets.filter(x => x.courseId !== id);
+        DB.save();
+        UI.toast('课程已删除');
+        render();
+      }
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

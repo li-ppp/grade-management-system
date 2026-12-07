@@ -1,0 +1,57 @@
+/* ============================================================
+ * tokens.css —— 设计变量（与 30 张原型图一致，改这里就全局改）
+ * 颜色名不用 primary-alt 这类，一律按「用在哪」命名
+ * ============================================================ */
+:root {
+  /* ---- 主色：暖陶土橙 ---- */
+  --c-primary: #E07A5F;
+  --c-primary-deep: #C9603F;      /* hover / 渐变深端 */
+  --c-primary-soft: #F8E7DC;      /* 选中底、标签底 */
+  --c-primary-ink: #B0613F;       /* 浅底上的橙字，保证对比度 */
+
+  /* ---- 中性 ---- */
+  --c-bg: #FAF5F0;                /* 页面底色 */
+  --c-soft: #FDF8F4;              /* 侧边栏、表头、输入框底 */
+  --c-card: #FFFFFF;
+  --c-line: #EFE2D7;              /* 分隔线 / 边框 */
+  --c-line-strong: #E3D2C4;
+  --c-ink: #3B3230;               /* 正文 */
+  --c-ink-2: #7C6E66;             /* 次要文字 */
+  --c-ink-3: #A69589;             /* 辅助 / 占位 */
+
+  /* ---- 语义色 ---- */
+  --c-ok: #5F8C63;
+  --c-ok-soft: #EAF2EA;
+  --c-warn: #D9963C;
+  --c-warn-soft: #FBF1E0;
+  --c-err: #C9584B;
+  --c-err-soft: #FBEAE7;
+
+  /* ---- 圆角 ---- */
+  --r-card: 18px;
+  --r-md: 12px;
+  --r-sm: 8px;
+  --r-pill: 999px;
+
+  /* ---- 阴影（克制：原型几乎只用极浅投影） ---- */
+  --sh-card: 0 2px 10px rgba(140, 100, 80, 0.06);
+  --sh-raise: 0 6px 20px rgba(140, 100, 80, 0.10);
+  --sh-pop: 0 18px 48px rgba(80, 55, 45, 0.18);
+
+  /* ---- 字号 ---- */
+  --fs-h1: 26px;
+  --fs-h2: 20px;
+  --fs-h3: 16px;
+  --fs-body: 14px;
+  --fs-sm: 13px;
+  --fs-xs: 12px;
+
+  /* ---- 布局 ---- */
+  --side-w: 236px;
+  --topbar-h: 64px;
+  --page-pad: 24px;
+
+  /* ---- 字体 ---- */
+  --font: "Noto Sans SC", "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
+  --font-num: "JetBrains Mono", "Consolas", "Menlo", monospace;
+}
