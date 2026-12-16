@@ -46,7 +46,7 @@
 
 ## 快速开始
 
-环境要求：JDK 17+、Maven 3.9+、Node 20+、MySQL 8。
+环境要求：JDK 17+、Node 20+、MySQL 8（Maven 无需安装，由 Wrapper `mvnw` 首次运行时自动下载）。
 
 ```bash
 # 1. 数据库：建库灌种子（建表脚本 server-spring/sql/01-schema.sql；种子由 init-db 脚本灌入，见 docs/）
@@ -87,7 +87,8 @@ npm run dev               # http://localhost:5173，/api 已代理到 3000
 ├── server-spring/       后端（Spring Boot 3.5）
 │   ├── src/             controller / service / mapper / security 分层
 │   ├── sql/             建表脚本（01-schema.sql）
-│   ├── start.cmd        启动脚本（读 .env 注入环境变量后 mvn spring-boot:run）
+│   ├── mvnw.cmd         Maven Wrapper（自动下载 Maven，无需本机安装）
+│   ├── start.cmd        启动脚本（读 .env 注入环境变量后经 mvnw 启动）
 │   └── .env.example     配置模板（复制为 .env 使用，.env 不入库）
 ├── scripts/             冒烟自检脚本（smoke-api / smoke-shell / snap-pages）
 ├── docs/                业务规格、API 契约、模块任务书、进度看板
