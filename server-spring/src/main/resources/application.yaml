@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: grade-server
+  profiles:
+    active: dev
+  # 未匹配路径必须抛异常进全局处理器，才能复刻 Node 版的 404 信封
+  mvc:
+    throw-exception-if-no-handler-found: true
+  web:
+    resources:
+      add-mappings: false
+server:
+  # 与 Node 版同端口：前端 Vite 代理与 smoke 脚本全部零改动
+  port: 3000
+
+mybatis-plus:
+  configuration:
+    # 数据库 snake_case，Java 驼峰，由 MP 统一映射；对前端仍由 VO 层显式转
+    map-underscore-to-camel-case: true
