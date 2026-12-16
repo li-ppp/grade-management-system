@@ -1,5 +1,5 @@
 @echo off
-rem 启动 Spring 后端：以 server/.env 为单一事实来源注入环境变量
+rem Load env from server/.env (single source of truth), then run Spring Boot in foreground
 for /f "usebackq tokens=1,* delims==" %%a in ("%~dp0..\server\.env") do set "%%a=%%b"
 cd /d "%~dp0"
-call mvn -B -q --no-daemon spring-boot:run
+call mvn -B -q spring-boot:run

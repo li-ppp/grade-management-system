@@ -1,0 +1,9 @@
+{
+  "name": "server-spring",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Spring 后端的 npm 入口：与 web/、server/ 保持统一的 npm run dev 启动方式，实际执行 start.cmd（读 server/.env 后 mvn spring-boot:run）",
+  "scripts": {
+    "dev": "start.cmd"
+  }
+}
