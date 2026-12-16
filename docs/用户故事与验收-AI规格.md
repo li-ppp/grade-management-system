@@ -33,6 +33,8 @@
 ### 1.1 技术栈（锁死，不许引入）
 
 > **【技术栈变更说明，2026-11-30 验收确认】**：本节与 §1.2 的「原生 HTML + localStorage + `DB.*` + `login.html` 等」为早期单文件方案的历史口径，**已由用户拍板替换为 Vue 3 + Vite + Router + Pinia / Express + MySQL 全栈**（项目根 `CODEBUDDY.md` 与 `docs/API契约.md` 为准）。业务口径、AC 编号与不变量（INV-01…10）不受影响，继续按本页验收；页面落点对照见各故事「落点」行与 `docs/页面划分表.md`。
+>
+> **【后端二次变更，2026-12-16】**：后端已由 Express（Node）迁移为 **Spring Boot 3.5 + MyBatis-Plus**（`server-spring/`），路径、入参、响应信封、错误码与 Express 版逐字节同构，业务口径与验收结论不受影响。Express 版归档于仓库外。Java 端点速查见 `docs/接口清单-Spring.md`。
 
 | 项 | 规定 |
 |---|---|

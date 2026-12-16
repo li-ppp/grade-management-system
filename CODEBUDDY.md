@@ -1,4 +1,4 @@
-# 高校学生成绩管理系统 · 全栈项目（Vue 3 + Express + MySQL）
+# 高校学生成绩管理系统 · 全栈项目（Vue 3 + Spring Boot + MySQL）
 
 > 这份文件 CodeBuddy 每次会话都会自动读取。改动业务口径时，同步改这里与 `.codebuddy/rules/`。
 
@@ -10,7 +10,7 @@
 | 层 | 技术 | 位置 |
 |---|---|---|
 | 前端 | Vue 3.5（`<script setup>`）+ Vite 6 + Vue Router 4 + Pinia 2，手写 CSS | `web/` |
-| 后端 | Node 20+ / Express 4 / mysql2 / JWT / bcryptjs | `server/` |
+| 后端 | Java 17+ / Spring Boot 3.5 / MyBatis-Plus / JWT（jjwt），与原 Express 版接口逐字节同构 | `server-spring/` |
 | 数据库 | MySQL 8，库名 `grade_system` | `server/sql/` |
 
 不引入 UI 组件库（Element / Ant 等）——视觉要贴原型图，组件库会自带一套设计语言。
@@ -38,12 +38,13 @@
 
 原型图是最终裁判：布局、区块顺序、空态、错误态都以图为准。文字规格与图冲突时，**先问用户**。
 
-## 4. 启动与命令（地基建好后才有）
+## 4. 启动与命令
 
 ```bash
-# 后端（server/）
-npm run dev        # 启动 API，http://localhost:3000/api/health
-npm run db:init    # 重建表 + 灌种子（含 DROP TABLE，仅开发用）
+# 后端（server-spring/）——Maven 由 Wrapper 自动下载，无需安装
+cd server-spring
+npm run dev        # start.cmd：读 .env 后 mvnw spring-boot:run，http://localhost:3000/api/health
+# 建表：sql/01-schema.sql；种子数据用仓库外存档的 init-db.js（见 docs/03-启动步骤与命令.md 2.2）
 
 # 前端（web/）
 npm run dev        # http://localhost:5173，/api 已代理到 3000
@@ -55,15 +56,16 @@ npm run build      # 产线构建，必须零报错
 ## 5. 目录职责（建成后应长这样）
 
 ```
-server/src/
-  config.js            环境变量集中处，别处不许读 process.env
-  db.js                连接池 + withTx 事务助手
-  app.js               路由挂载（新模块在这里加一行）
-  server.js            入口，启动前探测数据库
-  middleware/auth.js   requireAuth / requireRole / signToken
-  utils/respond.js     ApiError / sendOk / 错误中间件
-  routes/*.js          一个模块一个文件
-scripts/init-db.js     建表 + 种子
+server-spring/src/main/java/com/example/grade/
+  controller/*.java       一个模块一个 Controller（auth/courses/classes/students/sheet/me/health）
+  service/impl/*.java     业务实现；跨表写 @Transactional
+  mapper/*.java           MyBatis-Plus mapper
+  auth/JwtService.java    JWT 签发与校验（HS256）；AuthInterceptor 鉴权
+  common/                 ApiResult 信封 / ApiException 错误码 / 全局异常处理 / BodySizeLimitFilter
+  config/                 WebConfig（CORS+拦截器）/ AppProperties（.env 对应配置）
+  resources/application.properties
+sql/01-schema.sql         建表脚本
+start.cmd                 启动脚本（读 .env 注入环境变量后 mvnw spring-boot:run）
 
 web/src/
   api/http.js          统一请求入口（token、错误码、网络异常）
@@ -95,7 +97,7 @@ web/src/
 
 **分层**
 - 前端不许直接 `fetch`，只走 `src/api/http.js`
-- 后端不许自己 `new` 连接，只走 `src/db.js`；跨表写必须 `withTx`
+- 后端不手工拼 SQL，MyBatis-Plus 一律参数化；跨表写在 Service 层 `@Transactional`
 - 前端不许用 `localStorage` 存业务数据；只有 `http.js` 读写 token
 
 **接口**
