@@ -10,6 +10,7 @@ import { useRoute } from 'vue-router';
 import { courseApi } from '../api/courses.js';
 import { useSession } from '../stores/session.js';
 import ErrorRetry from '../components/ErrorRetry.vue';
+import DistributionChart from '../components/DistributionChart.vue';
 
 const route = useRoute();
 const session = useSession();
@@ -81,14 +82,13 @@ const failedInScope = computed(() => {
 const bands = computed(() => {
   const sc = scope.value;
   if (!sc) return [];
-  const total = sc.memberCount || 1;
   const rows = [
     { label: '80 – 100', count: sc.bands['80-100'], color: 'var(--c-ok)' },
     { label: '60 – 79', count: sc.bands['60-79'], color: 'var(--c-primary)' },
     { label: '0 – 59', count: sc.bands['0-59'], color: 'var(--c-err)' },
     { label: '未录入', count: sc.unrecordedCount, color: '#D9CCC3' }
   ];
-  return rows.map((r) => ({ ...r, pct: Math.round((r.count / total) * 100) }));
+  return rows;
 });
 </script>
 
@@ -176,18 +176,8 @@ const bands = computed(() => {
       <!-- 成绩分布（跟随所选作用域：全部班级 / 具体班级） -->
       <section v-if="scope" class="card card-pad">
         <h3 class="block-title">成绩分布（{{ scope.label }} · {{ scope.memberCount }} 人）</h3>
-        <p class="tiny dim">仅统计已保存的分数；未录入单独列出，不并入任何分数段。</p>
-        <div class="band-list">
-          <div v-for="b in bands" :key="b.label" class="band-row">
-            <span class="band-label mono small">{{ b.label }}</span>
-            <div class="band-track">
-              <span class="band-fill" :style="{ width: b.pct + '%', background: b.color }"></span>
-            </div>
-            <span class="band-count small" :class="{ 'err-text': b.label === '0 – 59' && b.count > 0 }">
-              {{ b.count }} 人
-            </span>
-          </div>
-        </div>
+        <p class="tiny dim">仅统计已保存的分数；未录入单独列出，不并入任何分数段。悬停柱体可看人数与占比。</p>
+        <DistributionChart :bands="bands" :total="scope.memberCount" />
       </section>
 
       <!-- 不及格名单（补充项：超出原型，按拍板保留） -->
@@ -242,12 +232,6 @@ const bands = computed(() => {
 .block-title { font-size: 15px; font-weight: 600; }
 .rule-card .block-title { margin-bottom: 4px; }
 
-.band-list { margin-top: 14px; display: flex; flex-direction: column; gap: 12px; }
-.band-row { display: flex; align-items: center; gap: 14px; }
-.band-label { flex: 0 0 64px; color: var(--c-ink-2); }
-.band-track { flex: 1; height: 10px; border-radius: 5px; background: #F3E7DC; overflow: hidden; }
-.band-fill { display: block; height: 100%; border-radius: 5px; transition: width .2s; }
-.band-count { flex: 0 0 44px; text-align: right; color: var(--c-ink-2); }
 .err-text { color: var(--c-err); }
 
 .table-pad { padding-top: 4px; }
