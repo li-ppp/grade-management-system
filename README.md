@@ -1,4 +1,4 @@
-# 高校学生成绩管理系统（Vue 3 + Express + MySQL）
+# 高校学生成绩管理系统（Vue 3 + Spring Boot + MySQL）
 
 教学管理用的学生成绩系统：教师维护班级 / 课程 / 成员并录入、确认、统计成绩；学生登录后只查看本人已公布的成绩。前后端分离，业务判定与数据一致性全部在后端，MySQL 是唯一事实来源。
 
@@ -41,25 +41,27 @@
 | 层 | 技术 |
 |---|---|
 | 前端 | Vue 3.5（`<script setup>`）+ Vite 6 + Vue Router 4 + Pinia 2，手写 CSS |
-| 后端 | Node 20+ / Express 4 / mysql2 / JWT（jsonwebtoken）/ bcryptjs |
+| 后端 | Java 17+ / Spring Boot 3.5 / MyBatis-Plus / JWT（jjwt），与原 Express 版接口逐字节同构 |
 | 数据库 | MySQL 8，库名 `grade_system` |
 
 ## 快速开始
 
-环境要求：Node 20+、MySQL 8。
+环境要求：JDK 17+、Maven 3.9+、Node 20+、MySQL 8。
 
 ```bash
-# 1. 后端：装依赖、配环境、建库灌种子（含 DROP TABLE，仅开发用）
-cd server
-npm install
-copy .env.example .env      # 按本机情况改 DB_PASSWORD / JWT_SECRET
-npm run db:init
-npm run dev                 # http://localhost:3000/api/health
+# 1. 数据库：建库灌种子（建表脚本 server-spring/sql/01-schema.sql；种子由 init-db 脚本灌入，见 docs/）
+#    首次启动前，把 server-spring/.env.example 复制为 .env 并按本机改 DB_PASSWORD / JWT_SECRET
 
-# 2. 前端（新开一个终端）
+# 2. 后端（任选其一）
+cd server-spring
+npm run dev               # npm 入口，实际执行 start.cmd
+# 或直接运行 start.cmd    # 读本目录 .env 后 mvn spring-boot:run
+# 验证：curl http://localhost:3000/api/health
+
+# 3. 前端（新开一个终端）
 cd web
 npm install
-npm run dev                 # http://localhost:5173，/api 已代理到 3000
+npm run dev               # http://localhost:5173，/api 已代理到 3000
 ```
 
 演示账号（密码均为 `123456`）：
@@ -82,12 +84,11 @@ npm run dev                 # http://localhost:5173，/api 已代理到 3000
 │       ├── layouts/     AppShell（侧边栏 + 顶栏）
 │       ├── components/  AppModal、ErrorRetry 等通用件
 │       └── views/       一个路由一个页面
-├── server/              后端（Express 4）
-│   ├── src/routes/      一个业务模块一个路由文件（参数化 SQL）
-│   ├── src/middleware/  requireAuth / requireRole / signToken
-│   ├── src/utils/       ApiError / sendOk / 错误中间件
-│   ├── sql/             建表脚本
-│   └── scripts/init-db.js  建表 + 种子数据
+├── server-spring/       后端（Spring Boot 3.5）
+│   ├── src/             controller / service / mapper / security 分层
+│   ├── sql/             建表脚本（01-schema.sql）
+│   ├── start.cmd        启动脚本（读 .env 注入环境变量后 mvn spring-boot:run）
+│   └── .env.example     配置模板（复制为 .env 使用，.env 不入库）
 ├── scripts/             冒烟自检脚本（smoke-api / smoke-shell / snap-pages）
 ├── docs/                业务规格、API 契约、模块任务书、进度看板
 └── reference/           只读参照：30 张原型图 + 上一版 HTML 实现
@@ -96,7 +97,7 @@ npm run dev                 # http://localhost:5173，/api 已代理到 3000
 ## 关键设计约束
 
 - 前端不发裸 `fetch`，一律走 `web/src/api/http.js`（统一加 token、解析信封、抛 `ApiError`）
-- 后端不手工拼 SQL，一律参数化；跨表写入走 `db.js` 的 `withTx` 事务
+- 后端不手工拼 SQL，一律参数化；跨表写入走 `@Transactional` 事务
 - 数据库 `snake_case` → 接口 `camelCase`，转换集中在路由层
 - `score === null` 才是未录入，`0` 是有效分
 - 学生转班不改 `enrollments.joined_class_id`（快照，写入后永不更新）
