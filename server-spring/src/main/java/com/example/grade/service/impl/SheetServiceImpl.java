@@ -202,16 +202,19 @@ public class SheetServiceImpl implements SheetService {
                     Map.of("failures", fails));
         }
 
-        // 5. 写行 + 6. 版本 +1
-        for (Map<String, Object> row : rows) {
-            Object raw = row.get("score");
-            Double score;
-            if (raw == null || (raw instanceof String s && s.isEmpty())) {
-                score = null;
-            } else {
-                score = ReqUtil.toNumber(raw);
+        // 5. 写行 + 6. 版本 +1（F5：整批一次 upsert，替代逐行往返；空 rows 仍照旧推进版本）
+        if (!rows.isEmpty()) {
+            List<Map<String, Object>> upserts = new ArrayList<>(rows.size());
+            for (Map<String, Object> row : rows) {
+                Object raw = row.get("score");
+                Double score = (raw == null || (raw instanceof String s && s.isEmpty())) ? null : ReqUtil.toNumber(raw);
+                Map<String, Object> u = new LinkedHashMap<>();
+                u.put("sheetId", sh.getId());
+                u.put("studentId", String.valueOf(row.get("studentId")));
+                u.put("score", score);
+                upserts.add(u);
             }
-            scoreRowMapper.upsertScore(sh.getId(), String.valueOf(row.get("studentId")), score);
+            scoreRowMapper.upsertScores(upserts);
         }
         sheetMapper.incrementVersion(sh.getId());
 
