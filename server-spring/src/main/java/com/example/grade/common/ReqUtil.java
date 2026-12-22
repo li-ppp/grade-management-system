@@ -1,5 +1,8 @@
 package com.example.grade.common;
 
+import com.example.grade.entity.Course;
+import com.example.grade.mapper.CourseMapper;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -46,5 +49,34 @@ public final class ReqUtil {
                 .replace("+", "%20")
                 .replace("%21", "!").replace("%2A", "*").replace("%27", "'")
                 .replace("%28", "(").replace("%29", ")");
+    }
+
+    /** Node 版 Number(x)：null / NaN / 非法数字一律 null */
+    public static Double toNumber(Object v) {
+        if (v == null) return null;
+        try {
+            double d = Double.parseDouble(String.valueOf(v).trim());
+            return Double.isNaN(d) ? null : d;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /** Node 版 Number(x) || def 语义：0 / NaN / 缺省都落到 def */
+    public static long numOr(Object v, long def) {
+        Double d = toNumber(v);
+        return (d == null || d == 0) ? def : (long) (double) d;
+    }
+
+    /** 课程归属校验（INV-07）：顺序固定 NOT_FOUND → FORBIDDEN；FORBIDDEN 文案由调用方给定（课程域与成绩单域历史文案不同） */
+    public static Course requireOwnedCourse(CourseMapper courseMapper, String courseId, String uid, String forbiddenMessage) {
+        Course row = courseMapper.selectById(courseId);
+        if (row == null) {
+            throw new ApiException("NOT_FOUND", "课程不存在");
+        }
+        if (!uid.equals(row.getTeacherUid())) {
+            throw new ApiException("FORBIDDEN", forbiddenMessage);
+        }
+        return row;
     }
 }

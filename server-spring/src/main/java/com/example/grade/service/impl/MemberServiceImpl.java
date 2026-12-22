@@ -4,7 +4,6 @@ import com.example.grade.common.ApiException;
 import com.example.grade.common.ApiResult;
 import com.example.grade.common.ReqUtil;
 import com.example.grade.entity.ClassEntity;
-import com.example.grade.entity.Course;
 import com.example.grade.entity.Enrollment;
 import com.example.grade.mapper.ClassMapper;
 import com.example.grade.mapper.CourseMapper;
@@ -47,29 +46,7 @@ public class MemberServiceImpl implements MemberService {
         this.scoreRowMapper = scoreRowMapper;
     }
 
-    /* Number(x) || def 语义，同 StudentServiceImpl */
-    private static long numOr(Object v, long def) {
-        if (v == null) return def;
-        try {
-            double d = Double.parseDouble(String.valueOf(v).trim());
-            if (Double.isNaN(d) || d == 0) return def;
-            return (long) d;
-        } catch (NumberFormatException e) {
-            return def;
-        }
-    }
-
-    /** 课程存在且属于当前教师（INV-07）；顺序固定 NOT_FOUND → FORBIDDEN */
-    private Course requireOwnedCourse(String courseId, String uid) {
-        Course row = courseMapper.selectById(courseId);
-        if (row == null) {
-            throw new ApiException("NOT_FOUND", "课程不存在");
-        }
-        if (!uid.equals(row.getTeacherUid())) {
-            throw new ApiException("FORBIDDEN", "无权访问该课程");
-        }
-        return row;
-    }
+    /* 分页参数与课程归属校验已收敛至 ReqUtil（numOr / requireOwnedCourse） */
 
     private static Map<String, Object> toMemberView(MemberRow r) {
         Map<String, Object> m = new LinkedHashMap<>();
@@ -89,10 +66,10 @@ public class MemberServiceImpl implements MemberService {
 
     @Override
     public ApiResult list(String courseId, String uid, Map<String, String> params) {
-        requireOwnedCourse(courseId, uid);
+        ReqUtil.requireOwnedCourse(courseMapper, courseId, uid, "无权访问该课程");
         String classId = params.getOrDefault("classId", "").trim();
-        long page = Math.max(1, numOr(params.get("page"), 1));
-        long pageSize = Math.min(100, Math.max(1, numOr(params.get("pageSize"), 20)));
+        long page = Math.max(1, ReqUtil.numOr(params.get("page"), 1));
+        long pageSize = Math.min(100, Math.max(1, ReqUtil.numOr(params.get("pageSize"), 20)));
 
         Long cnt = enrollmentMapper.countMembers(courseId, classId.isEmpty() ? null : classId);
         List<MemberRow> rows = enrollmentMapper.selectMembers(courseId, classId.isEmpty() ? null : classId,
@@ -110,7 +87,7 @@ public class MemberServiceImpl implements MemberService {
     @Override
     @Transactional
     public ApiResult batch(String courseId, String uid, Map<String, Object> body) {
-        requireOwnedCourse(courseId, uid);
+        ReqUtil.requireOwnedCourse(courseMapper, courseId, uid, "无权访问该课程");
 
         String classId = ReqUtil.trim(body == null ? null : body.get("classId"));
         if (classId.isEmpty()) {
@@ -160,7 +137,7 @@ public class MemberServiceImpl implements MemberService {
     }
     @Override
     public ApiResult add(String courseId, String uid, Map<String, Object> body) {
-        requireOwnedCourse(courseId, uid);
+        ReqUtil.requireOwnedCourse(courseMapper, courseId, uid, "无权访问该课程");
 
         String studentId = ReqUtil.trim(body == null ? null : body.get("studentId"));
         if (studentId.isEmpty()) {
@@ -209,7 +186,7 @@ public class MemberServiceImpl implements MemberService {
 
     @Override
     public ApiResult remove(String courseId, String uid, String enrollmentId) {
-        requireOwnedCourse(courseId, uid);
+        ReqUtil.requireOwnedCourse(courseMapper, courseId, uid, "无权访问该课程");
 
         Enrollment eng = enrollmentMapper.selectByIdAndCourse(enrollmentId, courseId);
         if (eng == null) {

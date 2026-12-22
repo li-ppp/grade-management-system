@@ -38,16 +38,7 @@ public class SheetServiceImpl implements SheetService {
         this.classMapper = classMapper;
     }
 
-    /* Number(x) || 缺省 与 NaN 判定，同前两个 impl */
-    private static Double toNumber(Object v) {
-        if (v == null) return null;
-        try {
-            double d = Double.parseDouble(String.valueOf(v).trim());
-            return Double.isNaN(d) ? null : d;
-        } catch (NumberFormatException e) {
-            return null;
-        }
-    }
+    /* 分数与 version 的 Number(x) 语义已收敛至 ReqUtil.toNumber */
 
     /** classId 必填 + 班级存在（归属课程与班级两级都查） */
     private static String requireClassId(Map<String, String> params) {
@@ -61,16 +52,6 @@ public class SheetServiceImpl implements SheetService {
     private void requireClassExists(String classId) {
         if (classMapper.selectById(classId) == null) {
             throw new ApiException("NOT_FOUND", "班级不存在", Map.of("field", "classId"));
-        }
-    }
-
-    private void requireOwnedCourse(String courseId, String uid) {
-        Course row = courseMapper.selectById(courseId);
-        if (row == null) {
-            throw new ApiException("NOT_FOUND", "课程不存在");
-        }
-        if (!uid.equals(row.getTeacherUid())) {
-            throw new ApiException("FORBIDDEN", "无权访问该课程的成绩");
         }
     }
 
@@ -132,7 +113,7 @@ public class SheetServiceImpl implements SheetService {
     public ApiResult view(String courseId, String uid, Map<String, String> params) {
         String classId = requireClassId(params);
         requireClassExists(classId);
-        requireOwnedCourse(courseId, uid);
+        ReqUtil.requireOwnedCourse(courseMapper, courseId, uid, "无权访问该课程的成绩");
 
         // 1. 没有成绩单就建（version 1，draft）
         String sheetId = "sh_" + courseId + "_" + classId;
@@ -165,9 +146,9 @@ public class SheetServiceImpl implements SheetService {
     public ApiResult save(String courseId, String uid, Map<String, String> params, Map<String, Object> body) {
         String classId = requireClassId(params);
         requireClassExists(classId);
-        requireOwnedCourse(courseId, uid);
+        ReqUtil.requireOwnedCourse(courseMapper, courseId, uid, "无权访问该课程的成绩");
 
-        Double version = toNumber(body == null ? null : body.get("version"));
+        Double version = ReqUtil.toNumber(body == null ? null : body.get("version"));
         if (version == null) {
             throw new ApiException("EMPTY", "缺少版本号，请刷新后重试");
         }
@@ -228,7 +209,7 @@ public class SheetServiceImpl implements SheetService {
             if (raw == null || (raw instanceof String s && s.isEmpty())) {
                 score = null;
             } else {
-                score = toNumber(raw);
+                score = ReqUtil.toNumber(raw);
             }
             scoreRowMapper.upsertScore(sh.getId(), String.valueOf(row.get("studentId")), score);
         }
@@ -243,9 +224,9 @@ public class SheetServiceImpl implements SheetService {
     public ApiResult confirm(String courseId, String uid, Map<String, String> params, Map<String, Object> body) {
         String classId = requireClassId(params);
         requireClassExists(classId);
-        requireOwnedCourse(courseId, uid);
+        ReqUtil.requireOwnedCourse(courseMapper, courseId, uid, "无权访问该课程的成绩");
 
-        Double version = toNumber(body == null ? null : body.get("version"));
+        Double version = ReqUtil.toNumber(body == null ? null : body.get("version"));
         if (version == null) {
             throw new ApiException("EMPTY", "缺少版本号，请刷新后重试");
         }
@@ -301,9 +282,7 @@ public class SheetServiceImpl implements SheetService {
     public ExportPayload export(String courseId, String uid, Map<String, String> params) {
         String classId = requireClassId(params);
         requireClassExists(classId);
-        requireOwnedCourse(courseId, uid);
-
-        Course course = courseMapper.selectById(courseId);
+        Course course = ReqUtil.requireOwnedCourse(courseMapper, courseId, uid, "无权访问该课程的成绩");
         ClassEntity cls = classMapper.selectById(classId);
 
         // 拍板（2026-12-02）：导出=公布后的存档动作，仅 confirmed 可导

@@ -3,6 +3,7 @@ package com.example.grade.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.example.grade.common.ApiException;
 import com.example.grade.common.ApiResult;
+import com.example.grade.common.ReqUtil;
 import com.example.grade.entity.Student;
 import com.example.grade.entity.User;
 import com.example.grade.mapper.ClassMapper;
@@ -46,17 +47,7 @@ public class StudentServiceImpl implements StudentService {
         this.encoder = encoder;
     }
 
-    /* Number(x) || def 语义：0 / NaN / 缺省都落到 def */
-    private static long numOr(Object v, long def) {
-        if (v == null) return def;
-        try {
-            double d = Double.parseDouble(String.valueOf(v).trim());
-            if (Double.isNaN(d) || d == 0) return def;
-            return (long) d;
-        } catch (NumberFormatException e) {
-            return def;
-        }
-    }
+    /* 分页参数的 Number(x) || def 语义已收敛至 ReqUtil.numOr */
 
     /* Node PATCH 语义：字段存在时 String(v).trim()，null 会变成字面量 "null"（与 Node 一致） */
     private static String jsTrim(Object v) {
@@ -79,8 +70,8 @@ public class StudentServiceImpl implements StudentService {
     public ApiResult list(Map<String, String> params) {
         String classId = params.getOrDefault("classId", "").trim();
         String keyword = params.getOrDefault("keyword", "").trim();
-        long page = Math.max(1, numOr(params.get("page"), 1));
-        long pageSize = Math.min(100, Math.max(1, numOr(params.get("pageSize"), 20)));
+        long page = Math.max(1, ReqUtil.numOr(params.get("page"), 1));
+        long pageSize = Math.min(100, Math.max(1, ReqUtil.numOr(params.get("pageSize"), 20)));
         String courseId = params.getOrDefault("courseId", "").trim();
         String kw = keyword.isEmpty() ? null : "%" + keyword + "%";
 
