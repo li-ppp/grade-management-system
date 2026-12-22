@@ -188,7 +188,8 @@ onBeforeUnmount(() => {
   resizeObs?.disconnect();
 });
 
-watch(() => [props.bands, props.total], animateDraw, { deep: true });
+/* 父组件每次传的都是新数组，引用比较必触发，无需 deep 遍历 */
+watch(() => [props.bands, props.total], animateDraw);
 </script>
 
 <template>
