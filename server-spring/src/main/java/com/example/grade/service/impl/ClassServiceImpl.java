@@ -126,14 +126,14 @@ public class ClassServiceImpl implements ClassService {
 
     @Override
     public ApiResult delete(String id) {
-        ClassEntity row = classMapper.selectById(id);
-        if (row == null) {
+        /* 一次查询同时完成「存在性」与「学生数」判断（selectOneRow 自带 studentCount），省一次往返 */
+        ClassRow cur = classMapper.selectOneRow(id);
+        if (cur == null) {
             throw new ApiException("NOT_FOUND", "班级不存在");
         }
 
         // 第一道：还有学生
-        ClassRow cur = classMapper.selectOneRow(id);
-        long stuCount = cur == null || cur.getStudentCount() == null ? 0 : cur.getStudentCount();
+        long stuCount = cur.getStudentCount() == null ? 0 : cur.getStudentCount();
         if (stuCount > 0) {
             throw new ApiException("IN_USE",
                     "删除被拒绝：该班级仍有 " + stuCount + " 名学生。为防止学生失去班级归属，本次删除已取消。",
