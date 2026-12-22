@@ -18,12 +18,11 @@ public interface CourseMapper extends BaseMapper<Course> {
     Long selectMaxNo();
 
     @Select("""
-            <script>
             SELECT c.id, c.code, c.name, c.teacher_uid, c.created_at,
                    COUNT(e.id) AS member_count,
                    COUNT(DISTINCT e.joined_class_id) AS class_count,
                    COALESCE(SUM(r.score IS NOT NULL), 0) AS scored_count,
-                   COALESCE(SUM(r.score IS NOT NULL AND r.score &lt; 60), 0) AS failed_count,
+                   COALESCE(SUM(r.score IS NOT NULL AND r.score < 60), 0) AS failed_count,
                    COALESCE(SUM(sh.status = 'confirmed'), 0) AS confirmed_count
               FROM courses c
               LEFT JOIN enrollments e
@@ -35,12 +34,10 @@ public interface CourseMapper extends BaseMapper<Course> {
              WHERE c.teacher_uid = #{uid}
              GROUP BY c.id, c.code, c.name, c.teacher_uid, c.created_at
              ORDER BY c.created_at, c.id
-            </script>
             """)
     List<CourseAggRow> selectAggList(@Param("uid") String uid);
 
     @Select("""
-            <script>
             SELECT c.id, c.code, c.name, c.teacher_uid, c.created_at,
                    (SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id) AS member_count,
                    (SELECT COUNT(DISTINCT e.joined_class_id) FROM enrollments e WHERE e.course_id = c.id) AS class_count,
@@ -49,17 +46,15 @@ public interface CourseMapper extends BaseMapper<Course> {
                      WHERE sh.course_id = c.id AND r.score IS NOT NULL) AS scored_count,
                    (SELECT COUNT(*) FROM score_rows r
                       JOIN scoresheets sh ON sh.id = r.sheet_id
-                     WHERE sh.course_id = c.id AND r.score IS NOT NULL AND r.score &lt; 60) AS failed_count,
+                     WHERE sh.course_id = c.id AND r.score IS NOT NULL AND r.score < 60) AS failed_count,
                    (SELECT COUNT(*) FROM enrollments e
                       JOIN scoresheets sh ON sh.course_id = e.course_id AND sh.class_id = e.joined_class_id
                      WHERE e.course_id = c.id AND sh.status = 'confirmed') AS confirmed_count
               FROM courses c WHERE c.id = #{courseId} LIMIT 1
-            </script>
             """)
     CourseAggRow selectDetail(@Param("courseId") String courseId);
 
     @Select("""
-            <script>
             SELECT e.joined_class_id AS classId, cl.name AS className,
                    COUNT(*) AS memberCount, sh.status AS sheetStatus
               FROM enrollments e
@@ -69,18 +64,16 @@ public interface CourseMapper extends BaseMapper<Course> {
              WHERE e.course_id = #{courseId}
              GROUP BY e.joined_class_id, cl.name, sh.status
              ORDER BY e.joined_class_id
-            </script>
             """)
     List<CourseGroupRow> selectGroups(@Param("courseId") String courseId);
 
     @Select("""
-            <script>
             SELECT e.joined_class_id AS classId, cl.name AS className,
                    COUNT(*) AS memberCount,
                    COALESCE(SUM(r.score IS NULL), 0) AS unrecorded,
-                   COALESCE(SUM(r.score IS NOT NULL AND r.score &lt; 60), 0) AS failed,
-                   COALESCE(SUM(r.score IS NOT NULL AND r.score &gt;= 80), 0) AS band80100,
-                   COALESCE(SUM(r.score IS NOT NULL AND r.score &gt;= 60 AND r.score &lt; 80), 0) AS band6079,
+                   COALESCE(SUM(r.score IS NOT NULL AND r.score < 60), 0) AS failed,
+                   COALESCE(SUM(r.score IS NOT NULL AND r.score >= 80), 0) AS band80100,
+                   COALESCE(SUM(r.score IS NOT NULL AND r.score >= 60 AND r.score < 80), 0) AS band6079,
                    sh.status AS sheetStatus
               FROM enrollments e
               JOIN classes cl ON cl.id = e.joined_class_id
@@ -91,20 +84,17 @@ public interface CourseMapper extends BaseMapper<Course> {
              WHERE e.course_id = #{courseId}
              GROUP BY e.joined_class_id, cl.name, sh.status
              ORDER BY e.joined_class_id
-            </script>
             """)
     List<ClassStatRow> selectClassStats(@Param("courseId") String courseId);
 
     @Select("""
-            <script>
             SELECT s.sno, s.name, cl.name AS className, r.score
               FROM score_rows r
               JOIN scoresheets sh ON sh.id = r.sheet_id
               JOIN students s ON s.id = r.student_id
               JOIN classes cl ON cl.id = sh.class_id
-             WHERE sh.course_id = #{courseId} AND r.score IS NOT NULL AND r.score &lt; 60
+             WHERE sh.course_id = #{courseId} AND r.score IS NOT NULL AND r.score < 60
              ORDER BY s.sno
-            </script>
             """)
     List<FailedStudentRow> selectFailedStudents(@Param("courseId") String courseId);
 }

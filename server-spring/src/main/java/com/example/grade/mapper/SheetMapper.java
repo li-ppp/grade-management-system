@@ -45,12 +45,10 @@ public interface SheetMapper {
     int deleteRow(@Param("sheetId") String sheetId, @Param("studentId") String studentId);
 
     @Select("""
-            <script>
             SELECT r.student_id AS studentId, s.sno, s.name, r.score
               FROM score_rows r JOIN students s ON s.id = r.student_id
              WHERE r.sheet_id = #{sheetId}
              ORDER BY s.sno
-            </script>
             """)
     List<SheetStudentRow> selectSheetRows(@Param("sheetId") String sheetId);
 
