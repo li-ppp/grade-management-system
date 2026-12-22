@@ -142,6 +142,14 @@ input, select, textarea { outline: none; }
   gap: 10px; padding: 56px 20px; color: var(--c-ink-3); text-align: center;
 }
 .empty b { font-size: var(--fs-h3); color: var(--c-ink-2); font-weight: 600; }
+.empty-icon {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: var(--c-primary-soft); color: var(--c-primary-ink);
+  display: flex; align-items: center; justify-content: center;
+}
+.empty.tall { padding: 72px 20px; }   /* 64px 变体由页面覆写（MyScoresView / StatsView） */
+.empty-desc { max-width: 380px; font-size: 12.5px; line-height: 1.8; }
+.empty .btn { margin-top: 6px; }
 
 .spinner {
   width: 16px; height: 16px; border-radius: 50%;
@@ -164,3 +172,31 @@ input, select, textarea { outline: none; }
 .bold { font-weight: 600; }
 .mono { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
 .nowrap { white-space: nowrap; }
+
+/* ---------- 弹窗内通用块（自 ScoresView / CourseDetailView / ClassesView 收敛） ---------- */
+/* 变体差异（margin / line-height / flex / gap）由页面 scoped 覆写 */
+.reason-box {
+  padding: 12px 14px; border-radius: 12px;
+  background: var(--c-soft); border: 1px solid var(--c-line);
+  font-size: 12.5px; color: var(--c-ink-2);
+}
+.reason-box b { display: block; margin-bottom: 4px; color: var(--c-ink); }
+.info-bar {
+  padding: 10px 12px; border-radius: 12px;
+  background: var(--c-soft); border: 1px solid var(--c-line);
+  font-size: 12px; color: var(--c-ink-2); line-height: 1.7;
+}
+.result-foot { display: flex; justify-content: flex-end; margin-top: 14px; }
+.warn-block {
+  margin-top: 4px; padding: 10px 12px; border-radius: 12px;
+  background: var(--c-warn-soft); border: 1px solid #F0DFC0;
+  color: #8A5E1F; font-size: 12px; line-height: 1.7;
+}
+.refuse-block {
+  margin-top: 12px; padding: 12px 14px; border-radius: 12px;
+  background: var(--c-err-soft); border: 1px solid #F3D4CF;
+  color: #8E3D34; font-size: 12.5px; line-height: 1.7;
+}
+
+/* 右上角轻提示浮条 */
+.toast { position: fixed; top: 76px; right: 24px; z-index: 1100; max-width: 420px; box-shadow: var(--sh-pop); }

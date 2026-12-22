@@ -270,15 +270,7 @@ function isAllConfirmed(course) {
 }
 .create-card b { font-size: 13.5px; font-weight: 600; }
 
-/* ---------- 空态 ---------- */
-.empty.tall { padding: 72px 20px; }
-.empty-icon {
-  width: 56px; height: 56px; border-radius: 50%;
-  background: var(--c-primary-soft); color: var(--c-primary-ink);
-  display: flex; align-items: center; justify-content: center;
-}
-.empty-desc { max-width: 380px; font-size: 12.5px; line-height: 1.8; }
-.empty .btn { margin-top: 6px; }
+/* ---------- 空态：通用部分已收敛至 base.css ---------- */
 
 @media (max-width: 1100px) {
   .stat-row { grid-template-columns: repeat(2, 1fr); }

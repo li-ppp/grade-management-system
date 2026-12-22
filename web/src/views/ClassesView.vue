@@ -541,15 +541,7 @@ onMounted(loadClasses);
 .table-foot { padding: 12px 18px; border-top: 1px solid var(--c-line); }
 .table-state { padding: 18px; }
 
-/* ---------- 空态图标 ---------- */
-.empty-icon {
-  width: 56px; height: 56px; border-radius: 50%;
-  background: var(--c-primary-soft); color: var(--c-primary-ink);
-  display: flex; align-items: center; justify-content: center;
-}
-.empty.tall { padding: 72px 20px; }
-.empty-desc { max-width: 380px; font-size: 12.5px; line-height: 1.8; }
-.empty .btn { margin-top: 6px; }
+/* ---------- 空态图标：通用部分已收敛至 base.css ---------- */
 
 /* ---------- 行尾删除图标（有意偏离原型：主按钮「资料维护」+ 淡显删除图标） ---------- */
 .icon-del {
@@ -564,7 +556,6 @@ onMounted(loadClasses);
 .kv-key { width: 64px; flex-shrink: 0; font-size: 13px; color: var(--c-ink-2); }
 .kv b { font-size: 13.5px; }
 .kv b.cred { color: var(--c-primary-ink); }
-.result-foot { display: flex; justify-content: flex-end; margin-top: 14px; }
 
 /* ---------- 弹窗内 ---------- */
 .dlg-desc { margin-bottom: 14px; }
@@ -574,19 +565,6 @@ onMounted(loadClasses);
   background: var(--c-soft); border: 1px solid var(--c-line); border-radius: 12px;
   font-size: 13.5px; color: var(--c-ink-2);
 }
-.warn-block {
-  margin-top: 4px; padding: 10px 12px; border-radius: 12px;
-  background: var(--c-warn-soft); border: 1px solid #F0DFC0;
-  color: #8A5E1F; font-size: 12px; line-height: 1.7;
-}
-.refuse-block {
-  margin-top: 12px; padding: 12px 14px; border-radius: 12px;
-  background: var(--c-err-soft); border: 1px solid #F3D4CF;
-  color: #8E3D34; font-size: 12.5px; line-height: 1.7;
-}
-
-/* ---------- 提示条 ---------- */
-.toast { position: fixed; top: 76px; right: 24px; z-index: 1100; max-width: 420px; box-shadow: var(--sh-pop); }
 
 @media (max-width: 900px) {
   .layout { flex-direction: column; }

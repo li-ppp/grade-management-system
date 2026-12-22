@@ -236,7 +236,7 @@ const bands = computed(() => {
 
 .table-pad { padding-top: 4px; }
 .empty.slim { padding: 26px 20px; }
-.empty-desc { font-size: 12.5px; }
+.empty-desc { font-size: 12.5px; max-width: none; line-height: inherit; }   /* 本页说明卡不用全局 .empty-desc 的限宽 */
 .empty.tall { padding: 64px 20px; }
 
 @media (max-width: 900px) {

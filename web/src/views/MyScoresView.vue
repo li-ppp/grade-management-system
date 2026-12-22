@@ -163,13 +163,6 @@ onMounted(load);
 .note-card b { display: block; margin-bottom: 6px; font-size: 13px; color: var(--c-ink); }
 .note-card p { margin: 0; font-size: 12px; color: var(--c-ink-2); line-height: 1.9; }
 
-/* ---------- 空态 ---------- */
-.empty-icon {
-  width: 56px; height: 56px; border-radius: 50%;
-  background: var(--c-primary-soft); color: var(--c-primary-ink);
-  display: flex; align-items: center; justify-content: center;
-}
+/* ---------- 空态：通用部分已收敛至 base.css；本页 tall 为 64px 变体覆写 ---------- */
 .empty.tall { padding: 64px 20px; }
-.empty-desc { max-width: 380px; font-size: 12.5px; line-height: 1.8; }
-.empty .btn { margin-top: 6px; }
 </style>

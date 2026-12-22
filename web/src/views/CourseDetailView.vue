@@ -601,30 +601,9 @@ onUnmounted(() => pageTitle.reset());
 .as-btn.del:disabled { color: var(--c-ink-3); opacity: .55; cursor: not-allowed; }
 .table-foot { padding: 12px 18px; border-top: 1px solid var(--c-line); }
 
-/* ---------- 空态 ---------- */
-.empty-icon {
-  width: 56px; height: 56px; border-radius: 50%;
-  background: var(--c-primary-soft); color: var(--c-primary-ink);
-  display: flex; align-items: center; justify-content: center;
-}
-.empty.tall { padding: 72px 20px; }
-.empty-desc { max-width: 380px; font-size: 12.5px; line-height: 1.8; }
-.empty .btn { margin-top: 6px; }
-
-/* ---------- 弹窗内 ---------- */
+/* ---------- 空态 / 弹窗内：通用部分已收敛至 base.css，此处只留本页变体 ---------- */
 .dlg-desc { margin-bottom: 14px; }
 .field { margin-bottom: 12px; }
-
-.warn-block {
-  margin-top: 4px; padding: 10px 12px; border-radius: 12px;
-  background: var(--c-warn-soft); border: 1px solid #F0DFC0;
-  color: #8A5E1F; font-size: 12px; line-height: 1.7;
-}
-.refuse-block {
-  margin-top: 12px; padding: 12px 14px; border-radius: 12px;
-  background: var(--c-err-soft); border: 1px solid #F3D4CF;
-  color: #8E3D34; font-size: 12.5px; line-height: 1.7;
-}
 
 /* 结果态（S12/S15「已取消」、S13/S14 结果弹窗） */
 .cancel-block {
@@ -634,18 +613,8 @@ onUnmounted(() => pageTitle.reset());
 .cancel-block.ok { background: var(--c-ok-soft); border-color: #D8E7D9; color: #42663F; }
 .cancel-block b { display: block; font-size: 17px; }
 .cancel-block span { font-size: 12.5px; }
-.reason-box {
-  padding: 12px 14px; border-radius: 12px; margin-bottom: 12px;
-  background: var(--c-soft); border: 1px solid var(--c-line);
-  font-size: 12.5px; line-height: 1.8; color: var(--c-ink-2);
-}
-.reason-box b { display: block; margin-bottom: 4px; color: var(--c-ink); }
-.info-bar {
-  display: flex; align-items: center; gap: 8px;
-  padding: 10px 12px; border-radius: 12px;
-  background: var(--c-soft); border: 1px solid var(--c-line);
-  font-size: 12px; color: var(--c-ink-2); line-height: 1.7;
-}
+.reason-box { margin-bottom: 12px; line-height: 1.8; }
+.info-bar { display: flex; align-items: center; gap: 8px; }
 .result-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
 .result-card {
   padding: 16px 18px; border-radius: 12px;
@@ -662,7 +631,6 @@ onUnmounted(() => pageTitle.reset());
   font-size: 12.5px; line-height: 1.9; color: var(--c-ink-2);
 }
 .skip-box b { display: block; margin-bottom: 2px; color: var(--c-ink); }
-.result-foot { display: flex; justify-content: flex-end; margin-top: 14px; }
 
 /* ---------- 单独加入：候选列表 ---------- */
 .pick-list {
@@ -682,9 +650,6 @@ onUnmounted(() => pageTitle.reset());
 .pick-sno { width: 90px; flex-shrink: 0; }
 .pick-name { flex: 1; font-weight: 600; }
 .pick-item.off .pick-name { font-weight: 400; }
-
-/* ---------- 提示条 ---------- */
-.toast { position: fixed; top: 76px; right: 24px; z-index: 1100; max-width: 420px; box-shadow: var(--sh-pop); }
 
 @media (max-width: 900px) {
   .info-card { flex-direction: column; align-items: flex-start; }

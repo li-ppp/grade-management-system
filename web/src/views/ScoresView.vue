@@ -657,34 +657,12 @@ onMounted(loadCourses);
 }
 .sheet-note svg { flex-shrink: 0; margin-top: 3px; color: var(--c-ink-3); }
 
-/* ---------- 空态 ---------- */
-.empty-icon {
-  width: 56px; height: 56px; border-radius: 50%;
-  background: var(--c-primary-soft); color: var(--c-primary-ink);
-  display: flex; align-items: center; justify-content: center;
-}
-.empty.tall { padding: 72px 20px; }
-.empty .btn { margin-top: 6px; }
-
-/* ---------- 弹窗内 ---------- */
-.reason-box {
-  padding: 12px 14px; border-radius: 12px; margin: 12px 0;
-  background: var(--c-soft); border: 1px solid var(--c-line);
-  font-size: 12.5px; line-height: 1.9; color: var(--c-ink-2);
-}
-.reason-box b { display: block; margin-bottom: 4px; color: var(--c-ink); }
+/* ---------- 空态 / 弹窗内：通用部分已收敛至 base.css，此处只留本页变体 ---------- */
+.reason-box { margin: 12px 0; line-height: 1.9; }
 .fail-line { margin: 0; }
 .fail-line.as-link { cursor: pointer; color: var(--c-err); }
 .fail-line.as-link:hover { text-decoration: underline; }
-.info-bar {
-  padding: 10px 12px; border-radius: 12px;
-  background: var(--c-soft); border: 1px solid var(--c-line);
-  font-size: 12px; color: var(--c-ink-2); line-height: 1.7;
-}
-.result-foot { display: flex; justify-content: flex-end; margin-top: 14px; gap: 10px; }
-
-/* ---------- 提示条 ---------- */
-.toast { position: fixed; top: 76px; right: 24px; z-index: 1100; max-width: 420px; box-shadow: var(--sh-pop); }
+.result-foot { gap: 10px; }
 
 /* ---------- 写失败提示条 ---------- */
 .save-error {
