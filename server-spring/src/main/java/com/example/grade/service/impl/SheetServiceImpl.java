@@ -123,18 +123,9 @@ public class SheetServiceImpl implements SheetService {
         }
 
         // 2. 按当前成员同步行集合：漏行的补 NULL，移出的删行（漏做会让后加入者躲过确认校验）
-        Set<String> memberIds = new HashSet<>(sheetMapper.selectMemberIds(courseId, classId));
-        Set<String> existingIds = new HashSet<>(sheetMapper.selectRowStudentIds(sheetId));
-        for (String sid : memberIds) {
-            if (!existingIds.contains(sid)) {
-                sheetMapper.insertRowNull(sheetId, sid);
-            }
-        }
-        for (String sid : existingIds) {
-            if (!memberIds.contains(sid)) {
-                sheetMapper.deleteRow(sheetId, sid);
-            }
-        }
+        //    F6：两条集合差集 SQL 一次完成，替代逐行 INSERT/DELETE 往返
+        sheetMapper.insertMissingRows(sheetId, courseId, classId);
+        sheetMapper.deleteOrphanRows(sheetId, courseId, classId);
 
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("sheet", readSheet(courseId, classId));

@@ -38,11 +38,17 @@ public interface SheetMapper {
     @Select("SELECT student_id FROM score_rows WHERE sheet_id = #{sheetId}")
     List<String> selectRowStudentIds(@Param("sheetId") String sheetId);
 
-    @Insert("INSERT INTO score_rows (sheet_id, student_id, score) VALUES (#{sheetId}, #{studentId}, NULL)")
-    int insertRowNull(@Param("sheetId") String sheetId, @Param("studentId") String studentId);
+    /* F6：两条集合差集 SQL 替代逐行补/删（打开成绩单的同步行为与循环版语义一致） */
+    @Insert("INSERT INTO score_rows (sheet_id, student_id, score) " +
+            "SELECT #{sheetId}, e.student_id, NULL FROM enrollments e " +
+            "WHERE e.course_id = #{courseId} AND e.joined_class_id = #{classId} " +
+            "AND e.student_id NOT IN (SELECT student_id FROM score_rows WHERE sheet_id = #{sheetId})")
+    int insertMissingRows(@Param("sheetId") String sheetId, @Param("courseId") String courseId, @Param("classId") String classId);
 
-    @Delete("DELETE FROM score_rows WHERE sheet_id = #{sheetId} AND student_id = #{studentId}")
-    int deleteRow(@Param("sheetId") String sheetId, @Param("studentId") String studentId);
+    @Delete("DELETE FROM score_rows WHERE sheet_id = #{sheetId} " +
+            "AND student_id NOT IN (SELECT e.student_id FROM enrollments e " +
+            "WHERE e.course_id = #{courseId} AND e.joined_class_id = #{classId})")
+    int deleteOrphanRows(@Param("sheetId") String sheetId, @Param("courseId") String courseId, @Param("classId") String classId);
 
     @Select("""
             SELECT r.student_id AS studentId, s.sno, s.name, r.score
