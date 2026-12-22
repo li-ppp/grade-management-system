@@ -121,13 +121,18 @@ public class MemberServiceImpl implements MemberService {
         }
 
         // 整批一个事务：任一条失败全部回滚，不出现半批（INV-10 精神）
-        for (StudentRow s : toAdd) {
-            Enrollment e = new Enrollment();
-            e.setId("en_" + courseId + "_" + s.getSno());
-            e.setCourseId(courseId);
-            e.setStudentId(s.getId());
-            e.setJoinedClassId(classId);
-            enrollmentMapper.insert(e);
+        // F7：一次多值 INSERT 替代逐条 insert；id 仍按「en_<courseId>_<sno>」在 Java 侧拼好
+        if (!toAdd.isEmpty()) {
+            List<Map<String, Object>> rows = new ArrayList<>(toAdd.size());
+            for (StudentRow s : toAdd) {
+                Map<String, Object> r = new LinkedHashMap<>();
+                r.put("id", "en_" + courseId + "_" + s.getSno());
+                r.put("courseId", courseId);
+                r.put("studentId", s.getId());
+                r.put("joinedClassId", classId);
+                rows.add(r);
+            }
+            enrollmentMapper.insertBatch(rows);
         }
 
         Map<String, Object> data = new LinkedHashMap<>();

@@ -3,10 +3,12 @@ package com.example.grade.mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.example.grade.entity.Enrollment;
 import com.example.grade.query.MemberRow;
+import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
+import java.util.Map;
 
 /** enrollments：MP 单表 + 成员列表聚合（分组一律按 joined_class_id，绝不 join 学生当前班级）。 */
 public interface EnrollmentMapper extends BaseMapper<Enrollment> {
@@ -55,4 +57,15 @@ public interface EnrollmentMapper extends BaseMapper<Enrollment> {
 
     @Select("SELECT COUNT(*) FROM enrollments WHERE joined_class_id = #{classId}")
     Long countByJoinedClass(@Param("classId") String classId);
+
+    /* F7：按班整批加入一次多值 INSERT（id 在 Java 侧先拼好）；同一事务内任一行失败仍全量回滚 */
+    @Insert("""
+            <script>
+            INSERT INTO enrollments (id, course_id, student_id, joined_class_id) VALUES
+            <foreach collection="rows" item="r" separator=",">
+              (#{r.id}, #{r.courseId}, #{r.studentId}, #{r.joinedClassId})
+            </foreach>
+            </script>
+            """)
+    int insertBatch(@Param("rows") List<Map<String, Object>> rows);
 }
