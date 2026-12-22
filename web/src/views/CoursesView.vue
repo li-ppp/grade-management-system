@@ -34,7 +34,7 @@ async function load() {
     list.value = data.list;
     await buildHighlight();
   } catch (err) {
-    errorMsg.value = err.code === 'NETWORK' ? '无法连接服务，请确认后端已启动' : err.message;
+    errorMsg.value = friendlyError(err);
   } finally {
     isLoading.value = false;
   }

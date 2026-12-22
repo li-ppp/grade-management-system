@@ -14,6 +14,7 @@ import { studentApi } from '../api/students.js';
 import { useSession } from '../stores/session.js';
 import { pageTitle } from '../stores/pageTitle.js';
 import AppModal from '../components/AppModal.vue';
+import { useToast } from '../composables/useToast.js';
 import ErrorRetry from '../components/ErrorRetry.vue';
 
 const route = useRoute();
@@ -106,13 +107,7 @@ async function refreshAll() {
 }
 
 /* ---------- 成功提示条 ---------- */
-const toast = ref('');
-let toastTimer = null;
-function toastMsg(msg) {
-  toast.value = msg;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (toast.value = ''), 4200);
-}
+const { toast, showToast: toastMsg } = useToast();
 
 /* ---------- 弹窗（同一时刻最多一个） ---------- */
 const dlg = reactive({

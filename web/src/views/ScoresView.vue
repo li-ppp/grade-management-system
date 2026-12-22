@@ -12,6 +12,7 @@ import { courseApi } from '../api/courses.js';
 import { sheetApi } from '../api/sheets.js';
 import AppModal from '../components/AppModal.vue';
 import ErrorRetry from '../components/ErrorRetry.vue';
+import { useToast } from '../composables/useToast.js';
 
 const PAGE_SIZE = 20;
 
@@ -343,13 +344,7 @@ const dlg = reactive({ type: '', failures: [] });
 function closeDlg() { dlg.type = ''; }
 
 /* ---------- 提示条 ---------- */
-const toast = ref('');
-let toastTimer = null;
-function toastMsg(msg) {
-  toast.value = msg;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (toast.value = ''), 4200);
-}
+const { toast, showToast: toastMsg } = useToast();
 
 /* ---------- 空态 ---------- */
 const hasCourses = computed(() => courses.value.length > 0);

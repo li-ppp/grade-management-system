@@ -8,6 +8,8 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { classApi } from '../api/classes.js';
 import { studentApi } from '../api/students.js';
 import AppModal from '../components/AppModal.vue';
+import { useToast } from '../composables/useToast.js';
+import { friendlyError } from '../utils/errorText.js';
 import ErrorRetry from '../components/ErrorRetry.vue';
 
 const PAGE_SIZE = 20;
@@ -30,7 +32,7 @@ async function loadClasses() {
       selectedClassId.value = classes.value[0]?.id || '';
     }
   } catch (err) {
-    classesError.value = err.code === 'NETWORK' ? '无法连接服务，请确认后端已启动' : err.message;
+    classesError.value = friendlyError(err);
   } finally {
     classesLoading.value = false;
   }
@@ -101,13 +103,7 @@ function clearSearch() {
 }
 
 /* ---------- 成功提示条 ---------- */
-const toast = ref('');
-let toastTimer = null;
-function toastMsg(msg) {
-  toast.value = msg;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (toast.value = ''), 4200);
-}
+const { toast, showToast: toastMsg } = useToast();
 
 /* ---------- 弹窗（同一时刻最多一个） ---------- */
 const dlg = reactive({ type: '', target: null, form: {}, busy: false, refusal: '', fieldErrors: {} });

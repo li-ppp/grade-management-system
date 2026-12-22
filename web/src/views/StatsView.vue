@@ -11,6 +11,7 @@ import { courseApi } from '../api/courses.js';
 import { useSession } from '../stores/session.js';
 import ErrorRetry from '../components/ErrorRetry.vue';
 import DistributionChart from '../components/DistributionChart.vue';
+import { friendlyError } from '../utils/errorText.js';
 
 const route = useRoute();
 const session = useSession();
@@ -41,7 +42,7 @@ async function load() {
     // 默认「全部班级」（拍板第 1 条）：分布条与名单用课程级数据，避免与 KPI 打架
     selectedClassId.value = '';
   } catch (err) {
-    errorMsg.value = err.code === 'NETWORK' ? '无法连接服务，请确认后端已启动' : err.message;
+    errorMsg.value = friendlyError(err);
   } finally {
     isLoading.value = false;
   }
