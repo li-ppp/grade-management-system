@@ -150,6 +150,7 @@ function openDlg(type, target = null) {
 }
 function closeDlg() {
   if (dlg.busy) return;
+  clearTimeout(kwTimer);   // 挂起的搜索回调作废：关弹窗后不再发请求、不写旧结果
   dlg.type = '';
 }
 
