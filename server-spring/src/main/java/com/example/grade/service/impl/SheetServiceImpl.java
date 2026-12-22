@@ -238,16 +238,10 @@ public class SheetServiceImpl implements SheetService {
         }
 
         // 齐备校验按「当前成员」而不是表里已有的行：行缺失视为未录入（S19-AC-03 防漏行）
-        Map<String, Object> scoreMap = new LinkedHashMap<>();
-        for (SheetStudentRow r : sheetMapper.selectSheetRows(sh.getId())) {
-            scoreMap.put(r.getStudentId(), r.getScore());
-        }
-
+        // F10：一条 LEFT JOIN 直接返回未录入名单，替代「取全部行 + 取全部成员 + Java 内存 join」两次查询
         List<Map<String, Object>> fails = new ArrayList<>();
-        for (SheetStudentRow m : sheetMapper.selectMemberStudents(courseId, classId)) {
-            if (!scoreMap.containsKey(m.getStudentId()) || scoreMap.get(m.getStudentId()) == null) {
-                fails.add(failRow(m.getStudentId(), m.getSno(), m.getName(), "成绩未录入"));
-            }
+        for (SheetStudentRow m : sheetMapper.selectUnrecordedMembers(sh.getId(), courseId, classId)) {
+            fails.add(failRow(m.getStudentId(), m.getSno(), m.getName(), "成绩未录入"));
         }
         if (!fails.isEmpty()) {
             throw new ApiException("INVALID", "本次确认未通过：该班仍有 " + fails.size() + " 名学生未录入成绩，整班维持未公布状态",

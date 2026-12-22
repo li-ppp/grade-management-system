@@ -32,8 +32,18 @@ public interface SheetMapper {
     @Select("SELECT student_id FROM enrollments WHERE course_id = #{courseId} AND joined_class_id = #{classId}")
     List<String> selectMemberIds(@Param("courseId") String courseId, @Param("classId") String classId);
 
-    @Select("SELECT e.student_id AS studentId, s.sno, s.name FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.course_id = #{courseId} AND e.joined_class_id = #{classId} ORDER BY s.sno")
-    List<SheetStudentRow> selectMemberStudents(@Param("courseId") String courseId, @Param("classId") String classId);
+    /* F10：确认齐备校验一条 SQL——成员 LEFT JOIN 成绩行，行缺失与 score NULL 都视为未录入 */
+    @Select("""
+            SELECT e.student_id AS studentId, s.sno, s.name
+              FROM enrollments e
+              JOIN students s ON s.id = e.student_id
+              LEFT JOIN score_rows r
+                     ON r.sheet_id = #{sheetId} AND r.student_id = e.student_id
+             WHERE e.course_id = #{courseId} AND e.joined_class_id = #{classId}
+               AND (r.student_id IS NULL OR r.score IS NULL)
+             ORDER BY s.sno
+            """)
+    List<SheetStudentRow> selectUnrecordedMembers(@Param("sheetId") String sheetId, @Param("courseId") String courseId, @Param("classId") String classId);
 
     @Select("SELECT student_id FROM score_rows WHERE sheet_id = #{sheetId}")
     List<String> selectRowStudentIds(@Param("sheetId") String sheetId);
