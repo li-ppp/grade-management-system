@@ -123,6 +123,18 @@ function localInvalidReason(row) {
 }
 const invalidRows = computed(() => (sheet.value?.rows || []).filter((r) => localInvalidReason(r)));
 
+/* 渲染热路径收敛：每次按键只算一遍，模板与状态列查 Map，不再逐行重复执行正则校验 */
+const invalidMap = computed(() => {
+  const m = new Map();
+  (sheet.value?.rows || []).forEach((r) => {
+    const reason = localInvalidReason(r);
+    if (reason) m.set(r.studentId, reason);
+  });
+  return m;
+});
+const statusMap = computed(() => new Map((sheet.value?.rows || []).map((r) => [r.studentId, statusOf(r)])));
+const recordedCount = computed(() => (sheet.value?.rows || []).filter((r) => effectiveScore(r) !== null).length);
+
 const dirtyCount = computed(() => (sheet.value?.rows || []).filter(isDirty).length);
 
 /* 状态列文案（照原型逐字） */
@@ -132,7 +144,7 @@ function statusOf(row) {
     if (row.score !== null && row.score < 60) return { text: '已确认 · 低于 60', cls: 'st-bad' };
     return { text: '已确认', cls: 'st-ok' };
   }
-  if (localInvalidReason(row)) return { text: '非法', cls: 'st-err' };
+  if (invalidMap.value.has(row.studentId)) return { text: '非法', cls: 'st-err' };
   if (isDirty(row)) {
     const v = drafts[row.studentId].trim();
     if (v === '') return { text: '本次已清空（与 0 分不同）', cls: 'st-dim' };
@@ -407,8 +419,8 @@ onMounted(loadCourses);
           </select>
         </div>
         <span v-if="sheet" class="tiny dim class-progress">
-          本班 {{ (sheet.rows || []).filter((r) => effectiveScore(r) !== null).length }}/{{ sheet.rows.length }} ·
-          已录 {{ sheet.rows.length ? Math.round(((sheet.rows || []).filter((r) => effectiveScore(r) !== null).length / sheet.rows.length) * 100) : 0 }}%
+          本班 {{ recordedCount }}/{{ sheet.rows.length }} ·
+          已录 {{ sheet.rows.length ? Math.round((recordedCount / sheet.rows.length) * 100) : 0 }}%
         </span>
       </section>
 
@@ -481,20 +493,20 @@ onMounted(loadCourses);
               </thead>
               <tbody>
                 <tr v-for="r in pagedRows" :key="r.studentId" :id="'row-' + r.studentId"
-                    class="score-row" :class="{ flash: locating === r.studentId, invalid: !!localInvalidReason(r) }">
+                    class="score-row" :class="{ flash: locating === r.studentId, invalid: invalidMap.has(r.studentId) }">
                   <td class="num">{{ r.sno }}</td>
                   <td class="bold">{{ r.name }}</td>
                   <td>
                     <input v-if="!isConfirmed" v-model="drafts[r.studentId]"
                            class="input score-input mono"
-                           :class="{ 'score-invalid': !!localInvalidReason(r) }"
+                           :class="{ 'score-invalid': invalidMap.has(r.studentId) }"
                            placeholder="未录入" inputmode="decimal"
                            @input="drafts[r.studentId] = drafts[r.studentId].replace(/[^0-9.]/g, '')" />
                     <b v-else class="mono" :class="{ 'score-bad': r.score !== null && r.score < 60 }">
                       {{ r.score === null ? '—' : r.score }}
                     </b>
                   </td>
-                  <td><span class="st" :class="statusOf(r).cls">{{ statusOf(r).text }}</span></td>
+                  <td><span class="st" :class="statusMap.get(r.studentId)?.cls">{{ statusMap.get(r.studentId)?.text }}</span></td>
                 </tr>
               </tbody>
             </table>
@@ -624,7 +636,6 @@ onMounted(loadCourses);
 .btn-readonly-pill { color: var(--c-ink-3); }
 
 /* ---------- 表格 ---------- */
-.ta-r { text-align: right; }
 .score-input { width: 88px; text-align: center; padding: 0 8px; height: 34px; }
 .score-invalid { border-color: var(--c-err); background: var(--c-err-soft); }
 .score-bad { color: var(--c-err); }
@@ -653,7 +664,6 @@ onMounted(loadCourses);
   display: flex; align-items: center; justify-content: center;
 }
 .empty.tall { padding: 72px 20px; }
-.empty-desc { max-width: 380px; font-size: 12.5px; line-height: 1.8; }
 .empty .btn { margin-top: 6px; }
 
 /* ---------- 弹窗内 ---------- */
