@@ -15,15 +15,16 @@ import { useSession, homeOf } from '../stores/session.js';
 import AppShell from '../layouts/AppShell.vue';
 import LoginView from '../views/LoginView.vue';
 
-import CoursesView from '../views/CoursesView.vue';
-import CourseCreateView from '../views/CourseCreateView.vue';
-import ClassesView from '../views/ClassesView.vue';
-import CourseDetailView from '../views/CourseDetailView.vue';
-import ScoresView from '../views/ScoresView.vue';
-import StatsView from '../views/StatsView.vue';
-import MyScoresView from '../views/MyScoresView.vue';
-import ForbiddenView from '../views/ForbiddenView.vue';
-import NotFoundView from '../views/NotFoundView.vue';
+/* 业务页懒加载：按角色切分 chunk，学生端不下载教师端代码（首屏仅保留登录页） */
+const CoursesView = () => import('../views/CoursesView.vue');
+const CourseCreateView = () => import('../views/CourseCreateView.vue');
+const ClassesView = () => import('../views/ClassesView.vue');
+const CourseDetailView = () => import('../views/CourseDetailView.vue');
+const ScoresView = () => import('../views/ScoresView.vue');
+const StatsView = () => import('../views/StatsView.vue');
+const MyScoresView = () => import('../views/MyScoresView.vue');
+const ForbiddenView = () => import('../views/ForbiddenView.vue');
+const NotFoundView = () => import('../views/NotFoundView.vue');
 
 /* '/' 的占位：真正的落点由守卫按角色决定 */
 const Blank = defineComponent({ render: () => null });
