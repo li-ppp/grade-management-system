@@ -5,6 +5,10 @@ spring:
     username: ${DB_USER:root}
     password: ${DB_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      # 小型内网应用：收敛连接数 + 快速失败，防止慢请求把连接池占满（B2）
+      maximum-pool-size: 8
+      connection-timeout: 5000
 
 app:
   jwt:

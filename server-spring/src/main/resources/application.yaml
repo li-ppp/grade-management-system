@@ -17,3 +17,5 @@ mybatis-plus:
   configuration:
     # 数据库 snake_case，Java 驼峰，由 MP 统一映射；对前端仍由 VO 层显式转
     map-underscore-to-camel-case: true
+    # 语句级 10s 兜底：现有接口均为小表查询，超时说明出了问题而不是慢慢等（B2）
+    default-statement-timeout: 10
