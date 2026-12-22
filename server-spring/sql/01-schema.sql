@@ -30,8 +30,8 @@ CREATE TABLE `users` (
   `title`         VARCHAR(32)  NULL COMMENT '仅教师，如「任课教师」',
   `created_at`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_users_login` (`login`),
-  KEY `idx_users_role` (`role`)
+  UNIQUE KEY `uk_users_login` (`login`)
+  /* 冗余索引 idx_users_role 已删（B3）：全库查询只走主键 / uk_users_login，无按 role 过滤的场景 */
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='账号（教师 + 学生，学生建档即建号）';
 
 /* ---------- 班级 ---------- */
