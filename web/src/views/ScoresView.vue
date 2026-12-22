@@ -325,15 +325,12 @@ async function conflictReload() {
   toastMsg('已载入最新成绩单，未保存的本地输入已放弃');
 }
 
-/* 读失败后的重试：页面上若有未暂存输入，先二次确认再重新载入（防 initDrafts 覆盖） */
-function hasUnsavedInput() {
-  return Object.values(drafts).some((v) => String(v).trim() !== '');
-}
 const unsavedInputCount = computed(() =>
   Object.values(drafts).filter((v) => String(v).trim() !== '').length
 );
 function onSheetRetry() {
-  if (hasUnsavedInput()) { dlg.type = 'reloadAsk'; return; }
+  /* 读失败后的重试：页面上若有未暂存输入，先二次确认再重新载入（防 initDrafts 覆盖） */
+  if (unsavedInputCount.value > 0) { dlg.type = 'reloadAsk'; return; }
   loadSheet();
 }
 async function forceReload() {
