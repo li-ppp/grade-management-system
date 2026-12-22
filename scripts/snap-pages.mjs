@@ -47,9 +47,16 @@ const evalJS = async (expr) => {
   return res.evalTimeout ? undefined : (res.exceptionDetails ? undefined : res.result?.value);
 };
 const openAs = async (token, path) => {
+  /* /login 页在旧 profile 持有他人 token 时可能被守卫重定向，与 evalJS 的 localStorage
+     写入存在竞态（m4 偶发带错身份 403 的根因）。写后读回校验 + 重试，确保 token 落地 */
   await pageNav('http://localhost:5173/login');
-  await evalJS(`localStorage.clear()`);
-  await evalJS(`localStorage.setItem('gpa_token', ${JSON.stringify(token)})`);
+  for (let i = 0; i < 3; i++) {
+    await evalJS(`localStorage.clear()`);
+    await evalJS(`localStorage.setItem('gpa_token', ${JSON.stringify(token)})`);
+    const cur = await evalJS(`localStorage.getItem('gpa_token')`);
+    if (cur === token) break;
+    await sleep(500);
+  }
   await pageNav('http://localhost:5173' + path);
   await sleep(2500);
 };

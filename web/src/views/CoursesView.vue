@@ -8,6 +8,7 @@ import { computed, onMounted, ref } from 'vue';
 import { courseApi } from '../api/courses.js';
 import { useSession } from '../stores/session.js';
 import ErrorRetry from '../components/ErrorRetry.vue';
+import { friendlyError } from '../utils/errorText.js';
 
 const session = useSession();
 
