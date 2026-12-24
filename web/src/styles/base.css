@@ -200,3 +200,26 @@ input, select, textarea { outline: none; }
 
 /* 右上角轻提示浮条 */
 .toast { position: fixed; top: 76px; right: 24px; z-index: 1100; max-width: 420px; box-shadow: var(--sh-pop); }
+
+/* ============================================================
+ * 手机端通用适配（≤480px）
+ * 平板断点（900px 系）在各视图 scoped 内；这里只放跨页面通用规则。
+ * 原则：桌面 ≥481px 一像素不动；手机上保证可读可点，宽表横向滚动。
+ * ============================================================ */
+@media (max-width: 480px) {
+  .page { padding: 16px 14px; gap: 14px; }
+  .page-head { flex-wrap: wrap; }
+  .card-pad { padding: 16px 14px; }
+  .card-head { padding: 12px 14px; flex-wrap: wrap; }
+
+  /* 触摸目标加高；输入框字号提到 16px，避免 iOS 聚焦时自动放大页面 */
+  .btn { height: 42px; padding: 0 14px; }
+  .btn-sm { height: 36px; }
+  .input, .select { height: 42px; font-size: 16px; }
+
+  /* 列数多的数据表不做卡片化重排，统一横向滚动 */
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .table th, .table td { padding: 10px 12px; }
+
+  .toast { top: 62px; left: 14px; right: 14px; max-width: none; }
+}

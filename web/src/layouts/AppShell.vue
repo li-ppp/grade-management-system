@@ -126,7 +126,17 @@ async function doLogout() {
           <p v-if="sub">{{ sub }}</p>
         </div>
         <div class="tb-right">
-          <span class="dot"></span>{{ session.user?.name }} · {{ roleText }}
+          <!-- 顶栏身份胶囊：桌面是展示件，手机上兼做改密入口（侧边栏收起后的替代路径） -->
+          <button class="tb-who" type="button" title="点击修改密码" @click="showPwd = true">
+            <span class="dot"></span>{{ session.user?.name }} · {{ roleText }}
+          </button>
+          <!-- 手机端专用：底部标签栏不含退出，登出收进顶栏 -->
+          <button class="tb-logout" type="button" aria-label="退出登录" @click="askLogout = true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 17l5-5-5-5M20 12H9M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7" />
+            </svg>
+          </button>
         </div>
       </header>
       <main class="content">
@@ -220,11 +230,26 @@ async function doLogout() {
 .tb-left h1 { font-size: 19px; font-weight: 700; letter-spacing: .2px; }
 .tb-left p { font-size: 11.5px; color: var(--c-ink-3); margin-top: 2px; }
 .tb-right {
+  display: flex; align-items: center; gap: 8px;
+}
+.tb-who {
   display: flex; align-items: center; gap: 6px;
   font-size: 12px; color: var(--c-ink-2);
   background: var(--c-card); border: 1px solid var(--c-line);
   padding: 6px 12px; border-radius: var(--r-pill);
+  transition: .16s;
 }
+.tb-who:hover { background: #FEFBF8; color: var(--c-ink); }
+/* 退出图标按钮：桌面隐藏（侧边栏已有），手机端显示 */
+.tb-logout {
+  display: none;
+  width: 34px; height: 34px; border-radius: var(--r-md);
+  align-items: center; justify-content: center;
+  color: var(--c-ink-2);
+  background: var(--c-card); border: 1px solid var(--c-line);
+  transition: .16s;
+}
+.tb-logout:hover { background: var(--c-err-soft); color: var(--c-err); }
 .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--c-ok); }
 
 .content { flex: 1; overflow-y: auto; min-width: 0; }
@@ -234,5 +259,31 @@ async function doLogout() {
   .brand-txt, .nav-item span, .who-txt, .logout { display: none; }
   .brand { justify-content: center; padding: 0 0 18px; }
   .nav-item { justify-content: center; }
+}
+
+/* 手机端：侧边栏转底部标签栏，登出/改密收进顶栏 */
+@media (max-width: 480px) {
+  .side {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 100;
+    width: 100%; flex: none;
+    flex-direction: row;
+    padding: 6px 10px env(safe-area-inset-bottom);
+    background: var(--c-card);
+    border-right: none; border-top: 1px solid var(--c-line);
+    box-shadow: 0 -4px 12px rgba(59, 50, 48, .06);
+  }
+  .brand, .side-foot { display: none; }
+  .nav { flex-direction: row; flex: 1; gap: 2px; }
+  .nav-item {
+    flex: 1; flex-direction: column; gap: 3px;
+    justify-content: center; padding: 7px 0;
+  }
+  .nav-item span { display: block; font-size: 10.5px; letter-spacing: 0; }
+  /* 选中态去底色只留橙色，贴合底栏标签惯例 */
+  .nav-item.on { background: none; }
+  .tb-left p { display: none; }
+  .tb-logout { display: flex; }
+  /* 内容区给底部标签栏让位 */
+  .content { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 }
 </style>

@@ -87,4 +87,15 @@ onUnmounted(() => document.removeEventListener('keydown', onKey));
 }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+
+/* 手机端：弹窗贴底呈抽屉式，操作按钮等宽易点 */
+@media (max-width: 480px) {
+  .mask { padding: 0; align-items: flex-end; }
+  .dialog { width: 100%; max-height: 92vh; border-radius: 18px 18px 0 0; animation: sheet .18s ease; }
+  .dlg-head { padding: 14px 16px 10px; }
+  .dlg-body { padding: 0 16px 8px; }
+  .dlg-foot { padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); }
+  .dlg-foot .btn { flex: 1; }
+}
+@keyframes sheet { from { opacity: 0; transform: translateY(10px); } }
 </style>

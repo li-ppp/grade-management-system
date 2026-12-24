@@ -188,7 +188,8 @@ const bands = computed(() => {
           <span class="tiny dim">共 {{ failedInScope.length }} 人 · 0 分也是不及格，会显示为 0</span>
         </div>
         <div class="card-pad table-pad">
-          <table v-if="failedInScope.length" class="table">
+          <div v-if="failedInScope.length" class="table-wrap">
+          <table class="table">
             <thead>
               <tr><th>学号</th><th>姓名</th><th>班级</th><th class="num">分数</th></tr>
             </thead>
@@ -201,6 +202,7 @@ const bands = computed(() => {
               </tr>
             </tbody>
           </table>
+          </div>
           <div v-else class="empty slim">
             <b>{{ isAllClasses ? '暂无不及格学生' : '该班级暂无不及格学生' }}</b>
             <span>已保存的分数都在 60 分及以上。</span>

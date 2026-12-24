@@ -280,4 +280,9 @@ function isAllConfirmed(course) {
 @media (max-width: 720px) {
   .stat-row, .course-grid { grid-template-columns: 1fr; }
 }
+/* 手机端：统计卡收回 2×2，搜索框占满整行 */
+@media (max-width: 480px) {
+  .stat-row { grid-template-columns: repeat(2, 1fr); }
+  .search-wrap { width: 100%; }
+}
 </style>
